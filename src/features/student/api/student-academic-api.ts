@@ -1,0 +1,22 @@
+import { apiRequest } from "@/shared/api/client"
+
+export type Course = { id: string; code: string; title: string; credits: number; departmentId: string; termId: string; facultyId: string }
+export type Material = { id: string; courseId: string; title: string; type: string; publishedAt: string }
+export type Assessment = { id: string; courseId: string; sectionId: string; title: string; kind: "assignment" | "quiz"; dueAt: string; totalMarks: number; status: "draft" | "published" | "cancelled"; description: string; submissionRules: string; attachments: string[] }
+export type Submission = { id: string; assessmentId: string; studentId: string; submittedAt: string; status: "submitted" | "graded"; text: string; grade: number | null; feedback: string | null; publishedAt: string | null }
+export type TimetableEntry = { id: string; sectionId: string; dayOfWeek: number; startsAt: string; endsAt: string; timezone: string; location: string }
+export type Profile = { id: string; displayName: string; email: string; role: "student"; departmentId: string | null; programId: string | null; status: string; version: string }
+type Page<T> = { data: T[]; meta: { total: number } }
+
+export const studentAcademicKeys = { courses: ["student", "courses"] as const, assessments: ["student", "assessments"] as const, calendar: ["student", "calendar"] as const, grades: ["student", "grades"] as const, profile: ["student", "profile"] as const }
+export const getCourses = () => apiRequest<Page<Course>>({ method: "get", url: "/courses" })
+export const getCourse = (id: string) => apiRequest<{ data: Course }>({ method: "get", url: `/courses/${id}` })
+export const getMaterials = (courseId: string) => apiRequest<{ data: Material[] }>({ method: "get", url: `/courses/${courseId}/resources` })
+export const getAssessments = () => apiRequest<Page<Assessment>>({ method: "get", url: "/assessments" })
+export const getAssessment = (id: string) => apiRequest<{ data: Assessment }>({ method: "get", url: `/assessments/${id}` })
+export const submitAssessment = (id: string, text: string) => apiRequest<{ data: Submission }>({ method: "post", url: `/assessments/${id}/submissions`, data: { text } })
+export const getSubmissions = (id: string) => apiRequest<Page<Submission>>({ method: "get", url: `/assessments/${id}/submissions` })
+export const getGrades = () => apiRequest<Page<Submission>>({ method: "get", url: "/me/grades" })
+export const getCalendar = () => apiRequest<{ data: { timetable: TimetableEntry[]; assessments: Assessment[] } }>({ method: "get", url: "/calendar" })
+export const getProfile = () => apiRequest<{ data: Profile }>({ method: "get", url: "/me/profile" })
+export const getInsights = () => apiRequest<{ data: { asOf: string; status: string; metrics: { key: string; label: string; value: number }[]; risk: null } }>({ method: "get", url: "/me/insights" })

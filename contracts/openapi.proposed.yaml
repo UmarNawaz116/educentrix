@@ -1,0 +1,2564 @@
+openapi: 3.1.0
+info:
+  title: EduCentrix REST API
+  version: 0.1.0-proposed
+  summary: Draft browser-facing contract for the EduCentrix frontend
+  description: |
+    Planning artifact only. This contract is not approved and does not assert that
+    any backend or AI endpoint exists. The browser communicates only with Express;
+    Express owns storage, PostgreSQL, background jobs, and AI-service integration.
+  x-contract-status: proposed-unapproved
+servers:
+  - url: /api/v1
+    description: Same-origin deployment
+tags:
+  - name: Auth
+  - name: Profile
+  - name: Dashboard
+  - name: Courses
+  - name: Resources
+  - name: Assessments
+  - name: Submissions
+  - name: Grades
+  - name: Files
+  - name: Calendar
+  - name: Scheduler
+  - name: Risk
+  - name: Productivity
+  - name: Rewards
+  - name: Campus
+  - name: Notifications
+  - name: Administration
+  - name: Search
+security:
+  - cookieAuth: []
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Start an authenticated session
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Session established; secure cookie is set by the server
+          headers:
+            X-CSRF-Token:
+              description: CSRF token for subsequent state-changing requests
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      operationId: getSession
+      summary: Return the current session and authorization context
+      responses:
+        '200':
+          description: Active session
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshSession
+      summary: Rotate or extend an eligible session
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      responses:
+        '200':
+          description: Refreshed session
+          headers:
+            X-CSRF-Token:
+              schema: { type: string }
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionResponse'
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: End the current session
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      responses:
+        '204': { description: Session ended }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /me/profile:
+    get:
+      tags: [Profile]
+      operationId: getMyProfile
+      responses:
+        '200':
+          description: Current user's profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+    patch:
+      tags: [Profile]
+      operationId: updateMyProfile
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProfileUpdate'
+      responses:
+        '200':
+          description: Updated profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /me/preferences:
+    get:
+      tags: [Profile]
+      operationId: getMyPreferences
+      responses:
+        '200':
+          description: Current preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferencesResponse'
+    patch:
+      tags: [Profile]
+      operationId: updateMyPreferences
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PreferencesUpdate'
+      responses:
+        '200':
+          description: Updated preferences
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PreferencesResponse'
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/dashboard:
+    get:
+      tags: [Dashboard]
+      operationId: getStudentDashboard
+      responses:
+        '200':
+          description: Student dashboard projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentDashboardResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /faculty/dashboard:
+    get:
+      tags: [Dashboard]
+      operationId: getFacultyDashboard
+      responses:
+        '200':
+          description: Faculty dashboard projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FacultyDashboardResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/dashboard:
+    get:
+      tags: [Dashboard]
+      operationId: getAdminDashboard
+      responses:
+        '200':
+          description: Administrator dashboard projection
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminDashboardResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /courses:
+    get:
+      tags: [Courses]
+      operationId: listCourses
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Query'
+        - name: termId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Courses visible to the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseListResponse'
+    post:
+      tags: [Courses]
+      operationId: createCourse
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseWrite'
+      responses:
+        '201':
+          description: Course created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /courses/{courseId}:
+    parameters:
+      - $ref: '#/components/parameters/CourseId'
+    get:
+      tags: [Courses]
+      operationId: getCourse
+      responses:
+        '200':
+          description: Course details and current-user capabilities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Courses]
+      operationId: updateCourse
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseWrite'
+      responses:
+        '200':
+          description: Course updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /sections/{sectionId}:
+    parameters:
+      - $ref: '#/components/parameters/SectionId'
+    get:
+      tags: [Courses]
+      operationId: getSection
+      responses:
+        '200':
+          description: Section visible to the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SectionResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /sections/{sectionId}/roster:
+    parameters:
+      - $ref: '#/components/parameters/SectionId'
+    get:
+      tags: [Courses]
+      operationId: getSectionRoster
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Query'
+      responses:
+        '200':
+          description: Policy-approved roster fields
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RosterResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /courses/{courseId}/resources:
+    parameters:
+      - $ref: '#/components/parameters/CourseId'
+    get:
+      tags: [Resources]
+      operationId: listCourseResources
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Authorized course resources
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceListResponse'
+    post:
+      tags: [Resources]
+      operationId: createCourseResource
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceWrite'
+      responses:
+        '201':
+          description: Resource created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /resources/{resourceId}:
+    parameters:
+      - $ref: '#/components/parameters/ResourceId'
+    patch:
+      tags: [Resources]
+      operationId: updateResource
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResourceWrite'
+      responses:
+        '200':
+          description: Resource updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResourceResponse'
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Resources]
+      operationId: archiveResource
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      responses:
+        '204': { description: Resource archived }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /assessments:
+    get:
+      tags: [Assessments]
+      operationId: listAssessments
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: courseId
+          in: query
+          schema: { type: string }
+        - name: sectionId
+          in: query
+          schema: { type: string }
+        - name: kind
+          in: query
+          schema: { $ref: '#/components/schemas/AssessmentKind' }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/AssessmentStatus' }
+      responses:
+        '200':
+          description: Assessments in the caller's scope
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentListResponse'
+    post:
+      tags: [Assessments]
+      operationId: createAssessment
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentCreate'
+      responses:
+        '201':
+          description: Draft assessment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assessments/{assessmentId}:
+    parameters:
+      - $ref: '#/components/parameters/AssessmentId'
+    get:
+      tags: [Assessments]
+      operationId: getAssessment
+      responses:
+        '200':
+          description: Assessment fields allowed for the caller and lifecycle
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Assessments]
+      operationId: updateAssessment
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentUpdate'
+      responses:
+        '200':
+          description: Assessment updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentResponse'
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /assessments/{assessmentId}/publish:
+    parameters:
+      - $ref: '#/components/parameters/AssessmentId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      tags: [Assessments]
+      operationId: publishAssessment
+      summary: Revalidate schedule and publish an assessment
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentPublishRequest'
+      responses:
+        '200':
+          description: Published assessment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentResponse'
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /assessments/{assessmentId}/submissions:
+    parameters:
+      - $ref: '#/components/parameters/AssessmentId'
+    get:
+      tags: [Submissions]
+      operationId: listAssessmentSubmissions
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/SubmissionStatus' }
+      responses:
+        '200':
+          description: Scoped submission queue
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionListResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Submissions]
+      operationId: submitAssessment
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmissionCreate'
+      responses:
+        '201':
+          description: Submission accepted with durable receipt
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionResponse'
+        '409': { $ref: '#/components/responses/Conflict' }
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /submissions/{submissionId}:
+    parameters:
+      - $ref: '#/components/parameters/SubmissionId'
+    get:
+      tags: [Submissions]
+      operationId: getSubmission
+      responses:
+        '200':
+          description: Authorized submission and capabilities
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /submissions/{submissionId}/grade:
+    parameters:
+      - $ref: '#/components/parameters/SubmissionId'
+    patch:
+      tags: [Grades]
+      operationId: saveDraftGrade
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GradeWrite'
+      responses:
+        '200':
+          description: Draft grade saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionResponse'
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /submissions/{submissionId}/publish-grade:
+    parameters:
+      - $ref: '#/components/parameters/SubmissionId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      tags: [Grades]
+      operationId: publishGrade
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PublishGradeRequest'
+      responses:
+        '200':
+          description: Published grade and feedback
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionResponse'
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/grades:
+    get:
+      tags: [Grades]
+      operationId: listMyGrades
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: courseId
+          in: query
+          schema: { type: string }
+        - name: termId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Published grades for the current student
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradeListResponse'
+  /courses/{courseId}/gradebook:
+    parameters:
+      - $ref: '#/components/parameters/CourseId'
+    get:
+      tags: [Grades]
+      operationId: getCourseGradebook
+      parameters:
+        - name: sectionId
+          in: query
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Authorized course gradebook
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GradebookResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /uploads:
+    post:
+      tags: [Files]
+      operationId: uploadFile
+      description: Draft FYP transport. Server validates type, size, malware policy, and ownership.
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [purpose, file]
+              properties:
+                purpose:
+                  type: string
+                  enum: [submission, course_resource, campus_poster]
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '201':
+          description: File stored and represented by an opaque record
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FileResponse'
+        '413': { $ref: '#/components/responses/PayloadTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /files/{fileId}/download:
+    parameters:
+      - $ref: '#/components/parameters/FileId'
+    get:
+      tags: [Files]
+      operationId: getAuthorizedDownload
+      responses:
+        '302':
+          description: Redirect to a short-lived authorized download URL
+          headers:
+            Location:
+              required: true
+              schema: { type: string, format: uri }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /calendar:
+    get:
+      tags: [Calendar]
+      operationId: getCalendar
+      parameters:
+        - name: from
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          schema: { type: string, format: date }
+        - name: sectionId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Calendar items scoped to the current user
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CalendarResponse'
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /scheduler/recommendations:
+    post:
+      tags: [Scheduler]
+      operationId: createSchedulerRecommendations
+      description: The server owns scores, threshold, eligibility, ties, conflicts, and ranking.
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SchedulerRequest'
+      responses:
+        '200':
+          description: Fourteen-day workload result and ranked recommendations
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SchedulerResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /risk:
+    get:
+      tags: [Risk]
+      operationId: listRiskSnapshots
+      parameters:
+        - name: sectionId
+          in: query
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Risk snapshots for assigned students
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskListResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /risk/{studentId}:
+    parameters:
+      - $ref: '#/components/parameters/StudentId'
+    get:
+      tags: [Risk]
+      operationId: getRiskSnapshot
+      responses:
+        '200':
+          description: Approved evidence for an assigned student
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+  /me/insights:
+    get:
+      tags: [Risk]
+      operationId: getMyInsights
+      responses:
+        '200':
+          description: Student-safe progress, workload, and approved risk guidance
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StudentInsightsResponse'
+        '503': { $ref: '#/components/responses/ServiceUnavailable' }
+
+  /me/habits:
+    get:
+      tags: [Productivity]
+      operationId: listMyHabits
+      responses:
+        '200':
+          description: Current user's habits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HabitListResponse'
+    post:
+      tags: [Productivity]
+      operationId: createHabit
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HabitWrite'
+      responses:
+        '201':
+          description: Habit created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HabitResponse'
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /me/habits/{habitId}:
+    parameters:
+      - $ref: '#/components/parameters/HabitId'
+    patch:
+      tags: [Productivity]
+      operationId: updateHabit
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HabitWrite'
+      responses:
+        '200':
+          description: Habit updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HabitResponse'
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Productivity]
+      operationId: deleteHabit
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      responses:
+        '204': { description: Habit deleted }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /me/habits/{habitId}/checkins/{date}:
+    parameters:
+      - $ref: '#/components/parameters/HabitId'
+      - name: date
+        in: path
+        required: true
+        schema: { type: string, format: date }
+    put:
+      tags: [Productivity]
+      operationId: setHabitCheckin
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [completed]
+              properties:
+                completed: { type: boolean }
+      responses:
+        '200':
+          description: Check-in updated and any backend reward event reflected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HabitCheckinResponse'
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/tasks:
+    get:
+      tags: [Productivity]
+      operationId: listMyTasks
+      parameters:
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Private tasks plus read-only linked academic items when requested
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskListResponse'
+    post:
+      tags: [Productivity]
+      operationId: createTask
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskWrite'
+      responses:
+        '201':
+          description: Task created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+  /me/tasks/{taskId}:
+    parameters:
+      - $ref: '#/components/parameters/TaskId'
+    patch:
+      tags: [Productivity]
+      operationId: updateTask
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TaskWrite'
+      responses:
+        '200':
+          description: Task updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskResponse'
+        '403': { $ref: '#/components/responses/Forbidden' }
+    delete:
+      tags: [Productivity]
+      operationId: deleteTask
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      responses:
+        '204': { description: Task deleted }
+
+  /me/goals:
+    get:
+      tags: [Productivity]
+      operationId: listMyGoals
+      responses:
+        '200':
+          description: Private goals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GoalListResponse'
+    post:
+      tags: [Productivity]
+      operationId: createGoal
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GoalWrite' }
+      responses:
+        '201':
+          description: Goal created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GoalResponse' }
+  /me/skills:
+    get:
+      tags: [Productivity]
+      operationId: listMySkills
+      responses:
+        '200':
+          description: Private skill records
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SkillListResponse' }
+    post:
+      tags: [Productivity]
+      operationId: createSkill
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SkillWrite' }
+      responses:
+        '201':
+          description: Skill record created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SkillResponse' }
+
+  /me/rewards:
+    get:
+      tags: [Rewards]
+      operationId: getMyRewardProfile
+      responses:
+        '200':
+          description: Backend-owned XP, level, streak, and recent events
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/RewardProfileResponse' }
+  /me/achievements:
+    get:
+      tags: [Rewards]
+      operationId: listMyAchievements
+      responses:
+        '200':
+          description: Backend-approved achievements
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AchievementListResponse' }
+
+  /campus/events:
+    get:
+      tags: [Campus]
+      operationId: listCampusEvents
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: category
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { $ref: '#/components/schemas/CampusEventStatus' }
+        - name: from
+          in: query
+          schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Audience-scoped campus events
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CampusEventListResponse' }
+    post:
+      tags: [Campus]
+      operationId: createCampusEvent
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CampusEventCreate' }
+      responses:
+        '201':
+          description: Draft event created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CampusEventResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /campus/events/{eventId}:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    get:
+      tags: [Campus]
+      operationId: getCampusEvent
+      responses:
+        '200':
+          description: Campus event visible to the caller
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CampusEventResponse' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Campus]
+      operationId: updateCampusEvent
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CampusEventUpdate' }
+      responses:
+        '200':
+          description: Event updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CampusEventResponse' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /campus/events/{eventId}/publish:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+    post:
+      tags: [Campus]
+      operationId: publishCampusEvent
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      responses:
+        '200':
+          description: Published event; notification delivery may be pending
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CampusEventResponse' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /campus/events/{eventId}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/EventId'
+    post:
+      tags: [Campus]
+      operationId: cancelCampusEvent
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: Cancelled event
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CampusEventResponse' }
+
+  /me/notifications:
+    get:
+      tags: [Notifications]
+      operationId: listMyNotifications
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: category
+          in: query
+          schema: { $ref: '#/components/schemas/NotificationCategory' }
+        - name: unread
+          in: query
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Current user's notifications
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationListResponse' }
+  /me/notifications/{notificationId}:
+    parameters:
+      - $ref: '#/components/parameters/NotificationId'
+    patch:
+      tags: [Notifications]
+      operationId: updateNotification
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [read]
+              properties:
+                read: { type: boolean }
+      responses:
+        '200':
+          description: Notification updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NotificationResponse' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /me/notifications/read-all:
+    post:
+      tags: [Notifications]
+      operationId: markAllNotificationsRead
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      responses:
+        '200':
+          description: Mark-all result
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: object
+                    required: [updatedCount, readAt]
+                    properties:
+                      updatedCount: { type: integer, minimum: 0 }
+                      readAt: { type: string, format: date-time }
+
+  /admin/users:
+    get:
+      tags: [Administration]
+      operationId: listAdminUsers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Query'
+        - name: role
+          in: query
+          schema: { $ref: '#/components/schemas/Role' }
+      responses:
+        '200':
+          description: Institution user records
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserListResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Administration]
+      operationId: createAdminUser
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminUserCreate' }
+      responses:
+        '201':
+          description: User created or invited
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserResponse' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /admin/users/{userId}:
+    parameters:
+      - $ref: '#/components/parameters/UserId'
+    get:
+      tags: [Administration]
+      operationId: getAdminUser
+      responses:
+        '200':
+          description: Institution user record
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Administration]
+      operationId: updateAdminUser
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminUserUpdate' }
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminUserResponse' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /admin/{collection}:
+    parameters:
+      - name: collection
+        in: path
+        required: true
+        description: Draft convenience path limited to departments, programs, terms, courses, and sections. Replace with explicit paths before approval.
+        schema:
+          type: string
+          enum: [departments, programs, terms, courses, sections]
+    get:
+      tags: [Administration]
+      operationId: listAdminCollection
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - $ref: '#/components/parameters/Query'
+      responses:
+        '200':
+          description: Collection records
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminRecordListResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Administration]
+      operationId: createAdminRecord
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AdminRecordWrite' }
+      responses:
+        '201':
+          description: Record created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdminRecordResponse' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /admin/sections/{sectionId}/enrollments:
+    parameters:
+      - $ref: '#/components/parameters/SectionId'
+    get:
+      tags: [Administration]
+      operationId: listSectionEnrollments
+      responses:
+        '200':
+          description: Section enrollments and faculty assignments
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollmentListResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [Administration]
+      operationId: replaceSectionEnrollments
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EnrollmentUpdate' }
+      responses:
+        '200':
+          description: Updated section enrollments and assignments
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EnrollmentListResponse' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /admin/timetable:
+    get:
+      tags: [Administration]
+      operationId: getAdminTimetable
+      parameters:
+        - name: termId
+          in: query
+          required: true
+          schema: { type: string }
+        - name: sectionId
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Timetable records
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TimetableResponse' }
+    put:
+      tags: [Administration]
+      operationId: updateAdminTimetable
+      security:
+        - cookieAuth: []
+          csrfHeader: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TimetableWrite' }
+      responses:
+        '200':
+          description: Updated timetable
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TimetableResponse' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+  /admin/reports:
+    get:
+      tags: [Administration]
+      operationId: getAdminReports
+      parameters:
+        - name: termId
+          in: query
+          schema: { type: string }
+        - name: report
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [academic_summary, submission_summary, engagement_summary, campus_summary]
+      responses:
+        '200':
+          description: Approved aggregate report projection
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportResponse' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /search:
+    get:
+      tags: [Search]
+      operationId: search
+      description: Optional P1 endpoint; server scopes and ranks results.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 100 }
+        - name: types
+          in: query
+          schema:
+            type: array
+            items: { $ref: '#/components/schemas/SearchResultType' }
+          style: form
+          explode: false
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: Authorized search results
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SearchResponse' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: educentrix_session
+      description: Proposed HttpOnly Secure SameSite session cookie; exact name is unapproved.
+    csrfHeader:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+    Query:
+      name: q
+      in: query
+      schema: { type: string, maxLength: 100 }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: false
+      description: Entity version or ETag; required after concurrency policy is approved.
+      schema: { type: string }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, minLength: 16, maxLength: 128 }
+    CourseId: { name: courseId, in: path, required: true, schema: { type: string } }
+    SectionId: { name: sectionId, in: path, required: true, schema: { type: string } }
+    ResourceId: { name: resourceId, in: path, required: true, schema: { type: string } }
+    AssessmentId: { name: assessmentId, in: path, required: true, schema: { type: string } }
+    SubmissionId: { name: submissionId, in: path, required: true, schema: { type: string } }
+    StudentId: { name: studentId, in: path, required: true, schema: { type: string } }
+    FileId: { name: fileId, in: path, required: true, schema: { type: string } }
+    HabitId: { name: habitId, in: path, required: true, schema: { type: string } }
+    TaskId: { name: taskId, in: path, required: true, schema: { type: string } }
+    EventId: { name: eventId, in: path, required: true, schema: { type: string } }
+    NotificationId: { name: notificationId, in: path, required: true, schema: { type: string } }
+    UserId: { name: userId, in: path, required: true, schema: { type: string } }
+  responses:
+    Unauthenticated:
+      description: Session is missing or expired
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    Forbidden:
+      description: Caller lacks role, scope, ownership, or lifecycle permission
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    NotFound:
+      description: Resource does not exist or is not revealable to the caller
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    Conflict:
+      description: Version, lifecycle, duplicate, or schedule conflict
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    ValidationFailed:
+      description: Request validation failed
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    RateLimited:
+      description: Too many requests
+      headers:
+        Retry-After: { schema: { type: integer, minimum: 1 } }
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    PayloadTooLarge:
+      description: Upload exceeds the server policy
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    UnsupportedMediaType:
+      description: Upload type is not allowed
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+    ServiceUnavailable:
+      description: Required downstream service is unavailable or stale beyond policy
+      content: { application/json: { schema: { $ref: '#/components/schemas/ErrorResponse' } } }
+  schemas:
+    Role:
+      type: string
+      enum: [student, faculty, admin]
+    Capability:
+      type: string
+      description: Stable server-authoritative capability key.
+    PaginationMeta:
+      type: object
+      required: [page, pageSize, total]
+      properties:
+        page: { type: integer, minimum: 1 }
+        pageSize: { type: integer, minimum: 1 }
+        total: { type: integer, minimum: 0 }
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            fieldErrors:
+              type: object
+              additionalProperties:
+                type: array
+                items: { type: string }
+            requestId: { type: string }
+            details:
+              type: object
+              additionalProperties: true
+    LoginRequest:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 8, maxLength: 128 }
+    InstitutionContext:
+      type: object
+      required: [id, name, timezone, locale]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        timezone: { type: string, examples: [Asia/Karachi] }
+        locale: { type: string, examples: [en-PK] }
+        weekStartsOn: { type: integer, minimum: 0, maximum: 6 }
+    UserSummary:
+      type: object
+      required: [id, displayName, role]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        avatarUrl: { type: [string, 'null'], format: uri }
+    Session:
+      type: object
+      required: [user, institution, capabilities, expiresAt]
+      properties:
+        user: { $ref: '#/components/schemas/UserSummary' }
+        institution: { $ref: '#/components/schemas/InstitutionContext' }
+        capabilities:
+          type: array
+          uniqueItems: true
+          items: { $ref: '#/components/schemas/Capability' }
+        expiresAt: { type: string, format: date-time }
+    SessionResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Session' }
+    Profile:
+      type: object
+      required: [id, displayName, email, role]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/Role' }
+        studentNumber: { type: [string, 'null'] }
+        departmentName: { type: [string, 'null'] }
+        programName: { type: [string, 'null'] }
+    ProfileUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 120 }
+    ProfileResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Profile' }
+    Palette:
+      type: string
+      enum: [iris, ocean, forest, plum]
+    ColorMode:
+      type: string
+      enum: [light, dark, system]
+    Preferences:
+      type: object
+      required: [palette, mode, highContrast, fontScale, reducedMotion, hiddenWidgets, version, updatedAt]
+      properties:
+        palette: { $ref: '#/components/schemas/Palette' }
+        mode: { $ref: '#/components/schemas/ColorMode' }
+        highContrast: { type: boolean }
+        fontScale: { type: number, enum: [0.9, 1, 1.125, 1.25] }
+        reducedMotion: { type: boolean }
+        hiddenWidgets:
+          type: array
+          uniqueItems: true
+          items: { type: string }
+        notificationSettings:
+          type: object
+          additionalProperties: { type: boolean }
+        version: { type: string }
+        updatedAt: { type: string, format: date-time }
+    PreferencesUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        palette: { $ref: '#/components/schemas/Palette' }
+        mode: { $ref: '#/components/schemas/ColorMode' }
+        highContrast: { type: boolean }
+        fontScale: { type: number, enum: [0.9, 1, 1.125, 1.25] }
+        reducedMotion: { type: boolean }
+        hiddenWidgets:
+          type: array
+          uniqueItems: true
+          items: { type: string }
+        notificationSettings:
+          type: object
+          additionalProperties: { type: boolean }
+    PreferencesResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: '#/components/schemas/Preferences' }
+    DashboardMetric:
+      type: object
+      required: [key, label, value, asOf]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        value: { type: [number, string, 'null'] }
+        unit: { type: [string, 'null'] }
+        change: { type: [number, 'null'] }
+        definition: { type: [string, 'null'] }
+        asOf: { type: string, format: date-time }
+    DashboardItem:
+      type: object
+      required: [id, kind, title]
+      properties:
+        id: { type: string }
+        kind: { type: string }
+        title: { type: string }
+        subtitle: { type: [string, 'null'] }
+        status: { type: [string, 'null'] }
+        date: { type: [string, 'null'], format: date-time }
+        href: { type: [string, 'null'] }
+    StudentDashboard:
+      type: object
+      required: [asOf, metrics, items]
+      properties:
+        asOf: { type: string, format: date-time }
+        metrics: { type: array, items: { $ref: '#/components/schemas/DashboardMetric' } }
+        items: { type: array, items: { $ref: '#/components/schemas/DashboardItem' } }
+        widgetKeys: { type: array, items: { type: string } }
+    FacultyDashboard:
+      allOf:
+        - $ref: '#/components/schemas/StudentDashboard'
+    AdminDashboard:
+      allOf:
+        - $ref: '#/components/schemas/StudentDashboard'
+    StudentDashboardResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/StudentDashboard' } }
+    FacultyDashboardResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/FacultyDashboard' } }
+    AdminDashboardResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/AdminDashboard' } }
+
+    Course:
+      type: object
+      required: [id, code, title, status, version, capabilities]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        departmentId: { type: [string, 'null'] }
+        termId: { type: [string, 'null'] }
+        status: { type: string, enum: [active, archived] }
+        version: { type: string }
+        capabilities: { type: array, items: { $ref: '#/components/schemas/Capability' } }
+    CourseWrite:
+      type: object
+      additionalProperties: false
+      required: [code, title]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 30 }
+        title: { type: string, minLength: 1, maxLength: 160 }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        departmentId: { type: [string, 'null'] }
+        termId: { type: [string, 'null'] }
+    CourseResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Course' } }
+    CourseListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Course' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+    Section:
+      type: object
+      required: [id, courseId, code, termId, status, capabilities]
+      properties:
+        id: { type: string }
+        courseId: { type: string }
+        code: { type: string }
+        termId: { type: string }
+        faculty: { type: array, items: { $ref: '#/components/schemas/UserSummary' } }
+        status: { type: string, enum: [active, completed, archived] }
+        capabilities: { type: array, items: { $ref: '#/components/schemas/Capability' } }
+    SectionResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Section' } }
+    RosterEntry:
+      type: object
+      required: [student]
+      properties:
+        student: { $ref: '#/components/schemas/UserSummary' }
+        studentNumber: { type: [string, 'null'] }
+        enrollmentStatus: { type: string, enum: [active, withdrawn, completed] }
+    RosterResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/RosterEntry' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+
+    Resource:
+      type: object
+      required: [id, courseId, title, type, status, version, capabilities]
+      properties:
+        id: { type: string }
+        courseId: { type: string }
+        title: { type: string }
+        description: { type: [string, 'null'] }
+        type: { type: string, enum: [file, link, text] }
+        fileId: { type: [string, 'null'] }
+        url: { type: [string, 'null'], format: uri }
+        status: { type: string, enum: [active, archived] }
+        version: { type: string }
+        capabilities: { type: array, items: { $ref: '#/components/schemas/Capability' } }
+    ResourceWrite:
+      type: object
+      additionalProperties: false
+      required: [title, type]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        description: { type: [string, 'null'], maxLength: 2000 }
+        type: { type: string, enum: [file, link, text] }
+        fileId: { type: [string, 'null'] }
+        url: { type: [string, 'null'], format: uri }
+    ResourceResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Resource' } }
+    ResourceListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Resource' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+
+    AssessmentKind:
+      type: string
+      enum: [assignment, quiz]
+    AssessmentStatus:
+      type: string
+      enum: [draft, published, closed, archived]
+    Assessment:
+      type: object
+      required: [id, courseId, sectionIds, kind, title, dueAt, maxMarks, status, allowLate, attachmentIds, version, capabilities]
+      properties:
+        id: { type: string }
+        courseId: { type: string }
+        sectionIds: { type: array, minItems: 1, items: { type: string } }
+        kind: { $ref: '#/components/schemas/AssessmentKind' }
+        title: { type: string }
+        instructions: { type: string }
+        dueAt: { type: string, format: date-time }
+        maxMarks: { type: number, minimum: 0 }
+        status: { $ref: '#/components/schemas/AssessmentStatus' }
+        allowLate: { type: boolean }
+        attachmentIds: { type: array, items: { type: string } }
+        schedulerResultId: { type: [string, 'null'] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        version: { type: string }
+        capabilities: { type: array, items: { $ref: '#/components/schemas/Capability' } }
+    AssessmentCreate:
+      type: object
+      additionalProperties: false
+      required: [courseId, sectionIds, kind, title, dueAt, maxMarks]
+      properties:
+        courseId: { type: string }
+        sectionIds: { type: array, minItems: 1, items: { type: string } }
+        kind: { $ref: '#/components/schemas/AssessmentKind' }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        instructions: { type: string, maxLength: 10000 }
+        dueAt: { type: string, format: date-time }
+        maxMarks: { type: number, minimum: 0 }
+        allowLate: { type: boolean, default: false }
+        attachmentIds: { type: array, items: { type: string } }
+    AssessmentUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        sectionIds: { type: array, minItems: 1, items: { type: string } }
+        kind: { $ref: '#/components/schemas/AssessmentKind' }
+        title: { type: string, minLength: 1, maxLength: 200 }
+        instructions: { type: string, maxLength: 10000 }
+        dueAt: { type: string, format: date-time }
+        maxMarks: { type: number, minimum: 0 }
+        allowLate: { type: boolean }
+        attachmentIds: { type: array, items: { type: string } }
+    AssessmentPublishRequest:
+      type: object
+      required: [schedulerResultId]
+      properties:
+        schedulerResultId: { type: string }
+        selectedDate: { type: string, format: date }
+        overrideReason: { type: [string, 'null'], maxLength: 500 }
+    AssessmentResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Assessment' } }
+    AssessmentListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Assessment' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+
+    SubmissionStatus:
+      type: string
+      enum: [missing, submitted, late, graded]
+    FileRecord:
+      type: object
+      required: [id, fileName, mediaType, sizeBytes, status]
+      properties:
+        id: { type: string }
+        fileName: { type: string }
+        mediaType: { type: string }
+        sizeBytes: { type: integer, minimum: 0 }
+        status: { type: string, enum: [ready, processing, rejected] }
+        rejectionReason: { type: [string, 'null'] }
+    Grade:
+      type: object
+      required: [marks, maxMarks, status]
+      properties:
+        marks: { type: number, minimum: 0 }
+        maxMarks: { type: number, minimum: 0 }
+        feedback: { type: [string, 'null'] }
+        status: { type: string, enum: [draft, published] }
+        publishedAt: { type: [string, 'null'], format: date-time }
+    Submission:
+      type: object
+      required: [id, assessmentId, student, status, submittedAt, files, receiptCode, version, capabilities]
+      properties:
+        id: { type: string }
+        assessmentId: { type: string }
+        student: { $ref: '#/components/schemas/UserSummary' }
+        status: { $ref: '#/components/schemas/SubmissionStatus' }
+        submittedAt: { type: string, format: date-time }
+        files: { type: array, items: { $ref: '#/components/schemas/FileRecord' } }
+        note: { type: [string, 'null'] }
+        receiptCode: { type: string }
+        grade: { oneOf: [{ $ref: '#/components/schemas/Grade' }, { type: 'null' }] }
+        version: { type: string }
+        capabilities: { type: array, items: { $ref: '#/components/schemas/Capability' } }
+    SubmissionCreate:
+      type: object
+      additionalProperties: false
+      required: [fileIds]
+      properties:
+        fileIds: { type: array, minItems: 1, items: { type: string } }
+        note: { type: [string, 'null'], maxLength: 2000 }
+    SubmissionResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Submission' } }
+    SubmissionListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Submission' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+    GradeWrite:
+      type: object
+      additionalProperties: false
+      required: [marks]
+      properties:
+        marks: { type: number, minimum: 0 }
+        feedback: { type: [string, 'null'], maxLength: 10000 }
+    PublishGradeRequest:
+      type: object
+      required: [version]
+      properties:
+        version: { type: string }
+    GradeListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            type: object
+            required: [assessment, grade]
+            properties:
+              assessment: { $ref: '#/components/schemas/Assessment' }
+              grade: { $ref: '#/components/schemas/Grade' }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+    GradebookResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [courseId, sectionId, assessments, rows]
+          properties:
+            courseId: { type: string }
+            sectionId: { type: string }
+            assessments: { type: array, items: { $ref: '#/components/schemas/Assessment' } }
+            rows: { type: array, items: { type: object, additionalProperties: true } }
+    FileResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/FileRecord' } }
+    CalendarItem:
+      type: object
+      required: [id, kind, title, startsAt, source, href]
+      properties:
+        id: { type: string }
+        kind: { type: string, enum: [class, deadline, campus_event, personal_task] }
+        title: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: [string, 'null'], format: date-time }
+        allDay: { type: boolean, default: false }
+        source: { type: string, enum: [academic, campus, personal] }
+        readOnly: { type: boolean, default: true }
+        href: { type: string }
+    CalendarResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [timezone, from, to, items]
+          properties:
+            timezone: { type: string }
+            from: { type: string, format: date }
+            to: { type: string, format: date }
+            items: { type: array, items: { $ref: '#/components/schemas/CalendarItem' } }
+    SchedulerRequest:
+      type: object
+      additionalProperties: false
+      required: [sectionIds, assessmentKind, candidateDate, windowStart, windowDays]
+      properties:
+        assessmentId: { type: [string, 'null'] }
+        sectionIds: { type: array, minItems: 1, items: { type: string } }
+        assessmentKind: { $ref: '#/components/schemas/AssessmentKind' }
+        candidateDate: { type: string, format: date }
+        windowStart: { type: string, format: date }
+        windowDays: { type: integer, const: 14 }
+    SchedulerDay:
+      type: object
+      required: [date, loadScore, overloaded, eligible, reasons]
+      properties:
+        date: { type: string, format: date }
+        loadScore: { type: [number, 'null'] }
+        loadUnit: { type: [string, 'null'] }
+        overloaded: { type: boolean }
+        eligible: { type: boolean }
+        reasons: { type: array, items: { type: string } }
+    SchedulerRecommendation:
+      type: object
+      required: [date, rank, label, reason]
+      properties:
+        date: { type: string, format: date }
+        rank: { type: integer, minimum: 1, maximum: 3 }
+        label: { type: string }
+        reason: { type: string }
+    SchedulerResult:
+      type: object
+      required: [id, generatedAt, expiresAt, timezone, threshold, days, recommendations, status]
+      properties:
+        id: { type: string }
+        generatedAt: { type: string, format: date-time }
+        expiresAt: { type: string, format: date-time }
+        timezone: { type: string }
+        threshold: { type: number }
+        thresholdUnit: { type: [string, 'null'] }
+        status: { type: string, enum: [ready, insufficient_data, unavailable] }
+        days:
+          type: array
+          minItems: 14
+          maxItems: 14
+          items: { $ref: '#/components/schemas/SchedulerDay' }
+        recommendations:
+          type: array
+          maxItems: 3
+          items: { $ref: '#/components/schemas/SchedulerRecommendation' }
+        override:
+          type: object
+          required: [allowed, reasonRequired]
+          properties:
+            allowed: { type: boolean }
+            reasonRequired: { type: boolean }
+    SchedulerResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/SchedulerResult' } }
+
+    RiskLevel:
+      type: string
+      enum: [low, medium, high, unknown]
+    InsightStatus:
+      type: string
+      enum: [current, stale, insufficient_data, unavailable]
+    RiskEvidence:
+      type: object
+      required: [key, label, value, unit]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        value: { type: [number, string, 'null'] }
+        unit: { type: [string, 'null'] }
+        observedFrom: { type: [string, 'null'], format: date-time }
+        observedTo: { type: [string, 'null'], format: date-time }
+    RiskTrendPoint:
+      type: object
+      required: [date, level]
+      properties:
+        date: { type: string, format: date }
+        level: { $ref: '#/components/schemas/RiskLevel' }
+    RiskSnapshot:
+      type: object
+      required: [studentId, level, status, computedAt, modelVersion, evidence, trend]
+      properties:
+        studentId: { type: string }
+        student: { oneOf: [{ $ref: '#/components/schemas/UserSummary' }, { type: 'null' }] }
+        level: { $ref: '#/components/schemas/RiskLevel' }
+        status: { $ref: '#/components/schemas/InsightStatus' }
+        computedAt: { type: string, format: date-time }
+        staleAfter: { type: [string, 'null'], format: date-time }
+        modelVersion: { type: string }
+        evidence: { type: array, items: { $ref: '#/components/schemas/RiskEvidence' } }
+        trend: { type: array, items: { $ref: '#/components/schemas/RiskTrendPoint' } }
+        guidance: { type: [string, 'null'] }
+        confidence: { type: [number, 'null'], minimum: 0, maximum: 1, description: Only when calibrated and approved. }
+    RiskResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/RiskSnapshot' } }
+    RiskListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/RiskSnapshot' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+    StudentInsightsResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [asOf, status, metrics]
+          properties:
+            asOf: { type: string, format: date-time }
+            status: { $ref: '#/components/schemas/InsightStatus' }
+            metrics: { type: array, items: { $ref: '#/components/schemas/DashboardMetric' } }
+            risk: { oneOf: [{ $ref: '#/components/schemas/RiskSnapshot' }, { type: 'null' }] }
+
+    Habit:
+      type: object
+      required: [id, name, schedule, active, createdAt]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        schedule:
+          type: array
+          items: { type: integer, minimum: 0, maximum: 6 }
+        active: { type: boolean }
+        createdAt: { type: string, format: date-time }
+        currentStreak: { type: integer, minimum: 0 }
+        checkins:
+          type: array
+          items:
+            type: object
+            required: [date, completed]
+            properties:
+              date: { type: string, format: date }
+              completed: { type: boolean }
+    HabitWrite:
+      type: object
+      additionalProperties: false
+      required: [name, schedule]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        schedule:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items: { type: integer, minimum: 0, maximum: 6 }
+        active: { type: boolean, default: true }
+    HabitResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Habit' } }
+    HabitListResponse:
+      type: object
+      required: [data]
+      properties: { data: { type: array, items: { $ref: '#/components/schemas/Habit' } } }
+    HabitCheckinResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [habit, rewardEvents]
+          properties:
+            habit: { $ref: '#/components/schemas/Habit' }
+            rewardEvents: { type: array, items: { $ref: '#/components/schemas/RewardEvent' } }
+    Task:
+      type: object
+      required: [id, title, dueAt, status, source, readOnly]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        notes: { type: [string, 'null'] }
+        dueAt: { type: string, format: date-time }
+        status: { type: string, enum: [todo, in_progress, completed] }
+        source: { type: string, enum: [personal, academic] }
+        sourceId: { type: [string, 'null'] }
+        readOnly: { type: boolean }
+    TaskWrite:
+      type: object
+      additionalProperties: false
+      required: [title, dueAt, status]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        notes: { type: [string, 'null'], maxLength: 2000 }
+        dueAt: { type: string, format: date-time }
+        status: { type: string, enum: [todo, in_progress, completed] }
+    TaskResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Task' } }
+    TaskListResponse:
+      type: object
+      required: [data]
+      properties: { data: { type: array, items: { $ref: '#/components/schemas/Task' } } }
+    Goal:
+      type: object
+      required: [id, title, status, progress]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        status: { type: string, enum: [active, completed, archived] }
+        targetDate: { type: [string, 'null'], format: date }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+    GoalWrite:
+      type: object
+      additionalProperties: false
+      required: [title]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 160 }
+        targetDate: { type: [string, 'null'], format: date }
+        status: { type: string, enum: [active, completed, archived] }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+    GoalResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Goal' } }
+    GoalListResponse:
+      type: object
+      required: [data]
+      properties: { data: { type: array, items: { $ref: '#/components/schemas/Goal' } } }
+    SkillRecord:
+      type: object
+      required: [id, name, level, progress]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        level: { type: string }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+    SkillWrite:
+      type: object
+      additionalProperties: false
+      required: [name, level]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        level: { type: string, maxLength: 50 }
+        progress: { type: integer, minimum: 0, maximum: 100 }
+    SkillResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/SkillRecord' } }
+    SkillListResponse:
+      type: object
+      required: [data]
+      properties: { data: { type: array, items: { $ref: '#/components/schemas/SkillRecord' } } }
+
+    RewardEvent:
+      type: object
+      required: [id, type, occurredAt, xpDelta, label]
+      properties:
+        id: { type: string }
+        type: { type: string }
+        occurredAt: { type: string, format: date-time }
+        xpDelta: { type: integer }
+        label: { type: string }
+        sourceId: { type: [string, 'null'] }
+    RewardProfile:
+      type: object
+      required: [xp, level, currentLevelXp, nextLevelXp, streakCount, updatedAt, recentEvents]
+      properties:
+        xp: { type: integer, minimum: 0 }
+        level: { type: integer, minimum: 1 }
+        currentLevelXp: { type: integer, minimum: 0 }
+        nextLevelXp: { type: integer, minimum: 1 }
+        streakCount: { type: integer, minimum: 0 }
+        updatedAt: { type: string, format: date-time }
+        recentEvents: { type: array, items: { $ref: '#/components/schemas/RewardEvent' } }
+    RewardProfileResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/RewardProfile' } }
+    Achievement:
+      type: object
+      required: [id, key, title, description, earned]
+      properties:
+        id: { type: string }
+        key: { type: string }
+        title: { type: string }
+        description: { type: string }
+        earned: { type: boolean }
+        earnedAt: { type: [string, 'null'], format: date-time }
+    AchievementListResponse:
+      type: object
+      required: [data]
+      properties: { data: { type: array, items: { $ref: '#/components/schemas/Achievement' } } }
+    CampusEventStatus:
+      type: string
+      enum: [draft, published, cancelled, archived]
+    CampusAudience:
+      type: object
+      required: [roles]
+      properties:
+        roles: { type: array, minItems: 1, items: { $ref: '#/components/schemas/Role' } }
+        departmentIds: { type: array, items: { type: string } }
+        programIds: { type: array, items: { type: string } }
+        sectionIds: { type: array, items: { type: string } }
+    CampusEvent:
+      type: object
+      required: [id, title, category, description, startsAt, timezone, audience, status, version, capabilities]
+      properties:
+        id: { type: string }
+        title: { type: string }
+        category: { type: string }
+        description: { type: string }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: [string, 'null'], format: date-time }
+        timezone: { type: string }
+        location: { type: [string, 'null'] }
+        audience: { $ref: '#/components/schemas/CampusAudience' }
+        posterFileId: { type: [string, 'null'] }
+        externalUrl: { type: [string, 'null'], format: uri }
+        status: { $ref: '#/components/schemas/CampusEventStatus' }
+        publishedAt: { type: [string, 'null'], format: date-time }
+        cancelledAt: { type: [string, 'null'], format: date-time }
+        cancellationReason: { type: [string, 'null'] }
+        deliveryStatus: { type: [string, 'null'], enum: [pending, complete, partial, failed, null] }
+        version: { type: string }
+        capabilities: { type: array, items: { $ref: '#/components/schemas/Capability' } }
+    CampusEventCreate:
+      type: object
+      additionalProperties: false
+      required: [title, category, description, startsAt, timezone, audience]
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        category: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, minLength: 1, maxLength: 10000 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: [string, 'null'], format: date-time }
+        timezone: { type: string }
+        location: { type: [string, 'null'], maxLength: 300 }
+        audience: { $ref: '#/components/schemas/CampusAudience' }
+        posterFileId: { type: [string, 'null'] }
+        externalUrl: { type: [string, 'null'], format: uri }
+    CampusEventUpdate:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        category: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, minLength: 1, maxLength: 10000 }
+        startsAt: { type: string, format: date-time }
+        endsAt: { type: [string, 'null'], format: date-time }
+        timezone: { type: string }
+        location: { type: [string, 'null'], maxLength: 300 }
+        audience: { $ref: '#/components/schemas/CampusAudience' }
+        posterFileId: { type: [string, 'null'] }
+        externalUrl: { type: [string, 'null'], format: uri }
+    CampusEventResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/CampusEvent' } }
+    CampusEventListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/CampusEvent' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+
+    NotificationCategory:
+      type: string
+      enum: [academic, campus]
+    NotificationTarget:
+      type: object
+      required: [type, id, href]
+      properties:
+        type: { type: string, enum: [assessment, submission, grade, course, campus_event, insight] }
+        id: { type: string }
+        href: { type: string }
+        available: { type: boolean, default: true }
+    Notification:
+      type: object
+      required: [id, category, type, title, body, createdAt, target]
+      properties:
+        id: { type: string }
+        category: { $ref: '#/components/schemas/NotificationCategory' }
+        type: { type: string }
+        title: { type: string }
+        body: { type: string }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: [string, 'null'], format: date-time }
+        deduplicationKey: { type: [string, 'null'] }
+        target: { $ref: '#/components/schemas/NotificationTarget' }
+    NotificationResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/Notification' } }
+    NotificationListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+        meta:
+          allOf:
+            - $ref: '#/components/schemas/PaginationMeta'
+            - type: object
+              required: [unreadCount]
+              properties:
+                unreadCount: { type: integer, minimum: 0 }
+
+    AdminUser:
+      type: object
+      required: [id, displayName, email, role, status, version]
+      properties:
+        id: { type: string }
+        displayName: { type: string }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/Role' }
+        status: { type: string, enum: [active, invited, suspended, archived] }
+        departmentId: { type: [string, 'null'] }
+        programId: { type: [string, 'null'] }
+        version: { type: string }
+    AdminUserCreate:
+      type: object
+      additionalProperties: false
+      required: [displayName, email, role]
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 120 }
+        email: { type: string, format: email }
+        role: { $ref: '#/components/schemas/Role' }
+        departmentId: { type: [string, 'null'] }
+        programId: { type: [string, 'null'] }
+    AdminUserUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        displayName: { type: string, minLength: 1, maxLength: 120 }
+        role: { $ref: '#/components/schemas/Role' }
+        status: { type: string, enum: [active, suspended, archived] }
+        departmentId: { type: [string, 'null'] }
+        programId: { type: [string, 'null'] }
+    AdminUserResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/AdminUser' } }
+    AdminUserListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AdminUser' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+    AdminRecord:
+      type: object
+      required: [id, code, name, status, version]
+      properties:
+        id: { type: string }
+        code: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [active, archived] }
+        parentId: { type: [string, 'null'] }
+        version: { type: string }
+    AdminRecordWrite:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code: { type: string, minLength: 1, maxLength: 50 }
+        name: { type: string, minLength: 1, maxLength: 160 }
+        parentId: { type: [string, 'null'] }
+        status: { type: string, enum: [active, archived] }
+    AdminRecordResponse:
+      type: object
+      required: [data]
+      properties: { data: { $ref: '#/components/schemas/AdminRecord' } }
+    AdminRecordListResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/AdminRecord' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }
+    Enrollment:
+      type: object
+      required: [userId, role, status]
+      properties:
+        userId: { type: string }
+        role: { type: string, enum: [student, faculty] }
+        status: { type: string, enum: [active, withdrawn, completed] }
+    EnrollmentUpdate:
+      type: object
+      additionalProperties: false
+      required: [enrollments]
+      properties:
+        enrollments: { type: array, items: { $ref: '#/components/schemas/Enrollment' } }
+    EnrollmentListResponse:
+      type: object
+      required: [data]
+      properties: { data: { type: array, items: { $ref: '#/components/schemas/Enrollment' } } }
+    TimetableEntry:
+      type: object
+      required: [id, sectionId, dayOfWeek, startsAt, endsAt, timezone]
+      properties:
+        id: { type: string }
+        sectionId: { type: string }
+        dayOfWeek: { type: integer, minimum: 0, maximum: 6 }
+        startsAt: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' }
+        endsAt: { type: string, pattern: '^([01]\d|2[0-3]):[0-5]\d$' }
+        timezone: { type: string }
+        location: { type: [string, 'null'] }
+    TimetableWrite:
+      type: object
+      additionalProperties: false
+      required: [termId, entries]
+      properties:
+        termId: { type: string }
+        entries: { type: array, items: { $ref: '#/components/schemas/TimetableEntry' } }
+    TimetableResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [termId, entries]
+          properties:
+            termId: { type: string }
+            entries: { type: array, items: { $ref: '#/components/schemas/TimetableEntry' } }
+    ReportResponse:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: object
+          required: [report, asOf, definitions, rows]
+          properties:
+            report: { type: string }
+            asOf: { type: string, format: date-time }
+            definitions:
+              type: object
+              additionalProperties: { type: string }
+            rows:
+              type: array
+              items: { type: object, additionalProperties: true }
+
+    SearchResultType:
+      type: string
+      enum: [course, assessment, resource, campus_event, user, section]
+    SearchResult:
+      type: object
+      required: [id, type, title, href]
+      properties:
+        id: { type: string }
+        type: { $ref: '#/components/schemas/SearchResultType' }
+        title: { type: string }
+        subtitle: { type: [string, 'null'] }
+        href: { type: string }
+    SearchResponse:
+      type: object
+      required: [data, meta]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/SearchResult' } }
+        meta: { $ref: '#/components/schemas/PaginationMeta' }

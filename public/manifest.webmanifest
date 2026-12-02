@@ -1,0 +1,16 @@
+{
+  "name": "EduCentrix",
+  "short_name": "EduCentrix",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f8fc",
+  "theme_color": "#4338ca",
+  "icons": [
+    {
+      "src": "/brand/educentrix-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

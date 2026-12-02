@@ -1,0 +1,189 @@
+:root,
+[data-accent="iris"] {
+  --background: #f7f8fc;
+  --foreground: #15213c;
+  --card: #ffffff;
+  --card-foreground: #15213c;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f1f3f9;
+  --surface-emphasis: #e8eafb;
+  --popover: #ffffff;
+  --popover-foreground: #15213c;
+  --primary: #4338ca;
+  --primary-hover: #3730a3;
+  --primary-active: #312e81;
+  --primary-foreground: #ffffff;
+  --secondary: #e8eafb;
+  --secondary-foreground: #2e289b;
+  --muted: #eef1f7;
+  --muted-foreground: #526078;
+  --accent: #e8eafb;
+  --accent-foreground: #2e289b;
+  --destructive: #b42318;
+  --destructive-foreground: #ffffff;
+  --success: #0f766e;
+  --success-foreground: #ffffff;
+  --info: #1767a0;
+  --info-foreground: #ffffff;
+  --risk: #a8471d;
+  --risk-foreground: #ffffff;
+  --warning: #8a4b08;
+  --warning-foreground: #ffffff;
+  --border: #d8deea;
+  --input: #aab4c7;
+  --ring: #4338ca;
+  --chart-1: #4338ca;
+  --chart-2: #0f766e;
+  --chart-3: #1767a0;
+  --chart-4: #8a437e;
+  --chart-5: #8a4b08;
+  --sidebar: #15213c;
+  --sidebar-foreground: #f7f8fc;
+  --sidebar-primary: #a5b4fc;
+  --sidebar-primary-foreground: #0b1224;
+  --sidebar-accent: #263352;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #33415f;
+  --sidebar-ring: #a5b4fc;
+  --font-scale: 1;
+  --motion-duration-fast: 140ms;
+  --motion-duration-medium: 220ms;
+  --motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-accent="ocean"] {
+  --primary: #1767a0;
+  --primary-hover: #145681;
+  --primary-active: #104568;
+  --primary-foreground: #ffffff;
+  --secondary: #e1f0f9;
+  --secondary-foreground: #104568;
+  --accent: #e1f0f9;
+  --accent-foreground: #104568;
+  --ring: #1767a0;
+  --chart-1: #1767a0;
+}
+
+[data-accent="forest"] {
+  --primary: #0f766e;
+  --primary-hover: #115e59;
+  --primary-active: #134e4a;
+  --primary-foreground: #ffffff;
+  --secondary: #dff5f1;
+  --secondary-foreground: #134e4a;
+  --accent: #dff5f1;
+  --accent-foreground: #134e4a;
+  --ring: #0f766e;
+  --chart-1: #0f766e;
+}
+
+[data-accent="plum"] {
+  --primary: #8a437e;
+  --primary-hover: #713767;
+  --primary-active: #5c2d55;
+  --primary-foreground: #ffffff;
+  --secondary: #f5e7f2;
+  --secondary-foreground: #5c2d55;
+  --accent: #f5e7f2;
+  --accent-foreground: #5c2d55;
+  --ring: #8a437e;
+  --chart-1: #8a437e;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b1224;
+  --foreground: #f7f8fc;
+  --card: #15213c;
+  --card-foreground: #f7f8fc;
+  --surface-raised: #1a2847;
+  --surface-sunken: #101a31;
+  --surface-emphasis: #263352;
+  --popover: #15213c;
+  --popover-foreground: #f7f8fc;
+  --secondary: #263352;
+  --secondary-foreground: #f7f8fc;
+  --muted: #1d2945;
+  --muted-foreground: #bcc5d6;
+  --accent: #263352;
+  --accent-foreground: #f7f8fc;
+  --destructive: #f97066;
+  --destructive-foreground: #0b1224;
+  --success: #5eead4;
+  --success-foreground: #0b1224;
+  --info: #7dd3fc;
+  --info-foreground: #0b1224;
+  --risk: #fdba74;
+  --risk-foreground: #0b1224;
+  --warning: #fdb86b;
+  --warning-foreground: #0b1224;
+  --border: #33415f;
+  --input: #5b6985;
+  --sidebar: #080e1c;
+  --sidebar-border: #263352;
+}
+
+.dark[data-accent="iris"] {
+  --primary: #a5b4fc;
+  --primary-hover: #c7d2fe;
+  --primary-active: #818cf8;
+  --primary-foreground: #0b1224;
+  --ring: #a5b4fc;
+}
+
+.dark[data-accent="ocean"] {
+  --primary: #7dd3fc;
+  --primary-hover: #bae6fd;
+  --primary-active: #38bdf8;
+  --primary-foreground: #0b1224;
+  --ring: #7dd3fc;
+}
+
+.dark[data-accent="forest"] {
+  --primary: #5eead4;
+  --primary-hover: #99f6e4;
+  --primary-active: #2dd4bf;
+  --primary-foreground: #0b1224;
+  --ring: #5eead4;
+}
+
+.dark[data-accent="plum"] {
+  --primary: #f0abfc;
+  --primary-hover: #f5d0fe;
+  --primary-active: #e879f9;
+  --primary-foreground: #0b1224;
+  --ring: #f0abfc;
+}
+
+[data-contrast="high"] {
+  --muted-foreground: #35415a;
+  --border: #667085;
+  --input: #526078;
+}
+
+.dark[data-contrast="high"] {
+  --muted-foreground: #e3e8f1;
+  --border: #aab4c7;
+  --input: #d8deea;
+}
+
+[data-font-scale="90"] {
+  --font-scale: 0.9;
+}
+
+[data-font-scale="100"] {
+  --font-scale: 1;
+}
+
+[data-font-scale="112.5"] {
+  --font-scale: 1.125;
+}
+
+[data-font-scale="125"] {
+  --font-scale: 1.25;
+}
+
+[data-motion="reduced"] {
+  --motion-duration-fast: 0.01ms;
+  --motion-duration-medium: 0.01ms;
+}

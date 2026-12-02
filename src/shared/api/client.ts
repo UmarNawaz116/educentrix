@@ -1,0 +1,51 @@
+import axios, {
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig,
+} from "axios"
+
+import { env } from "@/shared/config/env"
+
+import { normalizeAppError } from "./app-error"
+
+type CsrfTokenResolver = () => string | null
+
+const mutatingMethods = new Set(["delete", "patch", "post", "put"])
+let resolveCsrfToken: CsrfTokenResolver = () => null
+
+export function setCsrfTokenResolver(resolver: CsrfTokenResolver) {
+  resolveCsrfToken = resolver
+}
+
+export const apiClient = axios.create({
+  baseURL: env.apiBaseUrl,
+  timeout: env.apiTimeoutMs,
+  withCredentials: true,
+  headers: {
+    Accept: "application/json",
+  },
+})
+
+apiClient.interceptors.request.use(
+  (config: InternalAxiosRequestConfig) => {
+    const method = config.method?.toLowerCase()
+    const csrfToken =
+      method && mutatingMethods.has(method) ? resolveCsrfToken() : null
+
+    if (csrfToken) {
+      config.headers.set("X-CSRF-Token", csrfToken)
+    }
+
+    return config
+  },
+  (error: unknown) => Promise.reject(normalizeAppError(error)),
+)
+
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error: unknown) => Promise.reject(normalizeAppError(error)),
+)
+
+export async function apiRequest<T>(config: AxiosRequestConfig): Promise<T> {
+  const response = await apiClient.request<T>(config)
+  return response.data
+}
