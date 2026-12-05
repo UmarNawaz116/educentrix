@@ -54,9 +54,24 @@ const AppPlaceholderPage = lazy(async () => {
   return { default: module.AppPlaceholderPage }
 })
 
+const ProfilePage = lazy(async () => {
+  const module = await import("@/app/pages/profile-page")
+  return { default: module.ProfilePage }
+})
+
+const AppearancePage = lazy(async () => {
+  const module = await import("@/app/pages/appearance-page")
+  return { default: module.AppearancePage }
+})
+
 const DesignSystemPage = lazy(async () => {
   const module = await import("@/app/pages/design-system-page")
   return { default: module.DesignSystemPage }
+})
+
+const LiquidAuroraLabPage = lazy(async () => {
+  const module = await import("@/app/pages/liquid-aurora-lab-page")
+  return { default: module.LiquidAuroraLabPage }
 })
 
 const EmailVerificationPage = lazy(async () => {
@@ -77,6 +92,51 @@ const StudentPortalPage = lazy(async () => {
 const StudentDashboardPage = lazy(async () => {
   const module = await import("@/features/student/ui/student-dashboard-page")
   return { default: module.StudentDashboardPage }
+})
+
+const StudentCoursesPage = lazy(async () => {
+  const module = await import("@/features/student/ui/student-courses-page")
+  return { default: module.StudentCoursesPage }
+})
+
+const StudentCourseWorkspacePage = lazy(async () => {
+  const module = await import("@/features/student/ui/student-courses-page")
+  return { default: module.StudentCourseWorkspacePage }
+})
+
+const StudentAssessmentsPage = lazy(async () => {
+  const module = await import("@/features/student/ui/student-assessments-page")
+  return { default: module.StudentAssessmentsPage }
+})
+
+const StudentAssessmentDetailPage = lazy(async () => {
+  const module = await import("@/features/student/ui/student-assessments-page")
+  return { default: module.StudentAssessmentDetailPage }
+})
+
+const StudentQuizzesPage = lazy(async () => {
+  const module = await import("@/features/student/ui/student-academic-records-page")
+  return { default: module.StudentQuizzesPage }
+})
+
+const StudentQuizRecordPage = lazy(async () => {
+  const module = await import("@/features/student/ui/student-academic-records-page")
+  return { default: module.StudentQuizRecordPage }
+})
+
+const StudentGradesPage = lazy(async () => {
+  const module = await import("@/features/student/ui/student-academic-records-page")
+  return { default: module.StudentGradesPage }
+})
+
+const StudentProgressPage = lazy(async () => {
+  const module = await import("@/features/student/ui/student-academic-records-page")
+  return { default: module.StudentProgressPage }
+})
+
+const StudentCalendarPage = lazy(async () => {
+  const module = await import("@/features/student/ui/student-calendar-page")
+  return { default: module.StudentCalendarPage }
 })
 
 const FacultyPortalPage = lazy(async () => {
@@ -131,6 +191,7 @@ export const appRoutes = [
         children: [
           { index: true, element: <EntryPage /> },
           { path: "design-system", element: <DesignSystemPage /> },
+          { path: "liquid-aurora", element: <LiquidAuroraLabPage /> },
           { path: "offline", element: <OfflinePage /> },
           {
             element: <AuthLayout />,
@@ -151,7 +212,8 @@ export const appRoutes = [
             children: [
               { path: "onboarding", element: <OnboardingPage /> },
               { path: "forbidden", element: <ForbiddenPage /> },
-              { path: "profile", element: <AppPlaceholderPage /> },
+              { path: "profile", element: <ProfilePage /> },
+              { path: "settings/appearance", element: <AppearancePage /> },
               { path: "settings/:section?", element: <AppPlaceholderPage /> },
               { path: "search", element: <AppPlaceholderPage /> },
               { path: "notifications", element: <NotificationCenterPage /> },
@@ -164,6 +226,16 @@ export const appRoutes = [
                 ),
                 children: [
                   { path: "dashboard", element: <StudentDashboardPage /> },
+                  { path: "courses", element: <StudentCoursesPage /> },
+                  { path: "courses/:courseId", element: <StudentCourseWorkspacePage /> },
+                  { path: "assignments", element: <StudentAssessmentsPage /> },
+                  { path: "assignments/:assessmentId", element: <StudentAssessmentDetailPage /> },
+                  { path: "quizzes", element: <StudentQuizzesPage /> },
+                  { path: "quizzes/:assessmentId", element: <StudentQuizRecordPage /> },
+                  { path: "grades", element: <StudentGradesPage /> },
+                  { path: "progress", element: <StudentProgressPage /> },
+                  { path: "calendar", element: <StudentCalendarPage /> },
+                  { path: "timetable", element: <StudentCalendarPage /> },
                   { path: "personal/*", element: <PersonalSpacePage /> },
                   { path: "campus/*", element: <CampusLifePage /> },
                   { path: "*", element: <StudentPortalPage /> },

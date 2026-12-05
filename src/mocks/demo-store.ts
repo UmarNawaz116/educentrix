@@ -14,7 +14,7 @@ export type DemoAssessment = { id: string; courseId: string; sectionId: string; 
 export type DemoAnnouncement = { id: string; courseId: string; title: string; body: string; publishedAt: string; authorId: string }
 export type DemoSubmission = { id: string; assessmentId: string; studentId: string; submittedAt: string; status: "submitted" | "graded"; text: string; grade: number | null; feedback: string | null; publishedAt: string | null }
 export type DemoNotification = { id: string; userId: string; category: "academic" | "campus"; type: string; title: string; body: string; createdAt: string; readAt: string | null; target: { type: string; id: string; href: string; available: boolean } }
-export type DemoCampusEvent = { id: string; title: string; category: "Academic" | "Community" | "Career" | "Sports"; description: string; date: string; time: string; venue: string; organizer: string; imageUrl?: string; status: "Published" | "Draft"; audienceRoles: Role[] }
+export type DemoCampusEvent = { id: string; title: string; category: "Academic" | "Community" | "Career" | "Sports"; description: string; date: string; time: string; venue: string; organizer: string; imageUrl?: string; status: "Published" | "Draft" | "Archived" | "Cancelled"; audienceRoles: Role[] }
 export type DemoHabit = { id: string; userId: string; name: string; schedule: number[]; active: boolean; createdAt: string; currentStreak: number; checkins: { date: string; completed: boolean }[] }
 export type DemoTask = { id: string; userId: string; title: string; notes: string | null; dueAt: string; status: "todo" | "in_progress" | "completed"; source: "personal" | "academic"; sourceId: string | null; readOnly: boolean }
 export type DemoGoal = { id: string; userId: string; title: string; status: "active" | "completed" | "archived"; targetDate: string | null; progress: number }
@@ -38,13 +38,21 @@ const initialData = (): DemoData => ({
   courses: [
     { id: "course-cs301", code: "CS 301", title: "Human-centred computing", credits: 3, departmentId: "dept-computing", termId: "term-spring-2027", facultyId: "user-faculty-001" },
     { id: "course-ds210", code: "DS 210", title: "Applied statistics", credits: 3, departmentId: "dept-computing", termId: "term-spring-2027", facultyId: "user-faculty-001" },
+    { id: "course-cs491", code: "CS 491", title: "Final Year Project I", credits: 3, departmentId: "dept-computing", termId: "term-spring-2027", facultyId: "user-faculty-001" },
+    { id: "course-cs431", code: "CS 431", title: "Human–Computer Interaction", credits: 3, departmentId: "dept-computing", termId: "term-spring-2027", facultyId: "user-faculty-001" },
+    { id: "course-cs423", code: "CS 423", title: "Cloud Application Development", credits: 3, departmentId: "dept-computing", termId: "term-spring-2027", facultyId: "user-faculty-001" },
+    { id: "course-mgt302", code: "MGT 302", title: "Technology Entrepreneurship", credits: 3, departmentId: "dept-computing", termId: "term-spring-2027", facultyId: "user-faculty-001" },
   ],
   sections: [
     { id: "section-cs301-a", courseId: "course-cs301", code: "A", facultyId: "user-faculty-001", capacity: 40 },
     { id: "section-ds210-a", courseId: "course-ds210", code: "A", facultyId: "user-faculty-001", capacity: 40 },
+    { id: "section-cs491-a", courseId: "course-cs491", code: "A", facultyId: "user-faculty-001", capacity: 40 },
+    { id: "section-cs431-a", courseId: "course-cs431", code: "A", facultyId: "user-faculty-001", capacity: 40 },
+    { id: "section-cs423-a", courseId: "course-cs423", code: "A", facultyId: "user-faculty-001", capacity: 40 },
+    { id: "section-mgt302-a", courseId: "course-mgt302", code: "A", facultyId: "user-faculty-001", capacity: 40 },
   ],
   enrollments: [
-    { sectionId: "section-cs301-a", userId: "user-student-001", role: "student", status: "active" }, { sectionId: "section-ds210-a", userId: "user-student-001", role: "student", status: "active" },
+    { sectionId: "section-cs301-a", userId: "user-student-001", role: "student", status: "active" }, { sectionId: "section-ds210-a", userId: "user-student-001", role: "student", status: "active" }, { sectionId: "section-cs491-a", userId: "user-student-001", role: "student", status: "active" }, { sectionId: "section-cs431-a", userId: "user-student-001", role: "student", status: "active" }, { sectionId: "section-cs423-a", userId: "user-student-001", role: "student", status: "active" }, { sectionId: "section-mgt302-a", userId: "user-student-001", role: "student", status: "active" },
     { sectionId: "section-cs301-a", userId: "user-student-002", role: "student", status: "active" }, { sectionId: "section-cs301-a", userId: "user-faculty-001", role: "faculty", status: "active" }, { sectionId: "section-ds210-a", userId: "user-faculty-001", role: "faculty", status: "active" },
   ],
   materials: [

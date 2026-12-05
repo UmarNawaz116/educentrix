@@ -1,5 +1,7 @@
 # Requirements Traceability Matrix
 
+> Current frontend execution status and sequencing are tracked in [`frontend-completion-backlog.md`](frontend-completion-backlog.md); this matrix remains the requirements-to-task-and-test authority.
+
 ## How to read this matrix
 
 The matrix separates compulsory proposal scope, production essentials, and optional innovations. `FE-*`, `PE-*`, and `OI-*` identifiers point to [implementation-backlog.md](implementation-backlog.md). `AT-*` identifiers point to [acceptance-test-catalog.md](acceptance-test-catalog.md). Source codes use the precedence defined in [README.md](README.md).

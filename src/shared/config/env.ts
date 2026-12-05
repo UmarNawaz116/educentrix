@@ -18,7 +18,7 @@ const environmentSchema = z.object({
 const rawEnvironment = {
   appMode:
     import.meta.env.VITE_APP_MODE ??
-    (import.meta.env.MODE === "test" ? "test" : "api"),
+    (import.meta.env.MODE === "test" || import.meta.env.DEV ? "mock" : "api"),
   apiBaseUrl: import.meta.env.VITE_API_BASE_URL ?? "/api/v1",
   apiTimeoutMs: import.meta.env.VITE_API_TIMEOUT_MS ?? "15000",
   institutionTimezone:

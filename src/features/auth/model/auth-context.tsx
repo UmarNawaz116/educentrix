@@ -15,11 +15,13 @@ import {
 } from "@/features/auth/api/session-query"
 import { logout } from "@/features/auth/api/auth-api"
 import type { Session } from "@/features/auth/model/session"
+import { sessionSchema } from "@/features/auth/model/session"
 import {
   isAppError,
   normalizeAppError,
   type AppError,
 } from "@/shared/api/app-error"
+import { env } from "@/shared/config/env"
 
 type AuthStatus =
   "unknown" | "loading" | "authenticated" | "anonymous" | "error"
@@ -47,6 +49,25 @@ const initialState: AuthState = {
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null)
+const demoSessionStorageKey = "educentrix.demo.session"
+
+function readStoredDemoSession() {
+  if (env.appMode === "api" || typeof window === "undefined") return null
+
+  try {
+    const raw = window.localStorage.getItem(demoSessionStorageKey)
+    if (!raw) return null
+    const parsed = sessionSchema.safeParse(JSON.parse(raw))
+    if (!parsed.success || new Date(parsed.data.expiresAt).getTime() <= Date.now()) {
+      window.localStorage.removeItem(demoSessionStorageKey)
+      return null
+    }
+    return parsed.data
+  } catch {
+    window.localStorage.removeItem(demoSessionStorageKey)
+    return null
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -66,6 +87,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (requestRef.current) {
           return requestRef.current
+        }
+
+        const storedSession = readStoredDemoSession()
+        if (storedSession) {
+          queryClient.setQueryData(sessionQueryKey, storedSession)
+          setState({
+            status: "authenticated",
+            session: storedSession,
+            error: null,
+            unauthenticatedReason: null,
+          })
+          return Promise.resolve()
         }
       }
 
@@ -136,6 +169,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearSession = useCallback(() => {
     void queryClient.cancelQueries()
     queryClient.clear()
+    if (env.appMode !== "api" && typeof window !== "undefined") {
+      window.localStorage.removeItem(demoSessionStorageKey)
+    }
     setState({
       status: "anonymous",
       session: null,
@@ -147,6 +183,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const establishSession = useCallback(
     (session: Session) => {
       queryClient.setQueryData(sessionQueryKey, session)
+      if (env.appMode !== "api" && typeof window !== "undefined") {
+        window.localStorage.setItem(demoSessionStorageKey, JSON.stringify(session))
+      }
       setState({
         status: "authenticated",
         session,

@@ -1,7 +1,10 @@
 import { env } from "@/shared/config/env"
 
 export async function prepareApplication() {
-  if (!import.meta.env.DEV || env.appMode === "api") {
+  // Mock mode is intentionally opt-in, but it must work for both Vite's
+  // development server and a locally served demo build. The previous DEV-only
+  // guard meant `vite preview` silently fell through to the unavailable API.
+  if (env.appMode === "api") {
     return
   }
 

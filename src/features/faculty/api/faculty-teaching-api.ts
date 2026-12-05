@@ -67,6 +67,22 @@ export type RosterEntry = {
     status: string
   }
 }
+export type RiskLevel = "low" | "medium" | "high" | "unknown"
+export type RiskStatus = "current" | "stale" | "insufficient_data" | "unavailable"
+export type RiskSnapshot = {
+  studentId: string
+  student: { id: string; displayName: string; email: string } | null
+  sectionId?: string
+  courseId?: string
+  level: RiskLevel
+  status: RiskStatus
+  computedAt: string
+  staleAfter?: string | null
+  modelVersion: string
+  evidence: { key: string; label: string; value: number | string | null; unit: string | null }[]
+  trend: { date: string; level: RiskLevel }[]
+  guidance: string | null
+}
 type Page<T> = { data: T[]; meta: { total: number } }
 
 export const facultyTeachingKeys = {
@@ -74,6 +90,7 @@ export const facultyTeachingKeys = {
   courses: ["faculty", "courses"] as const,
   assessments: ["faculty", "assessments"] as const,
   gradebook: (courseId: string) => ["faculty", "gradebook", courseId] as const,
+  risk: (sectionId: string) => ["faculty", "risk", sectionId] as const,
 }
 
 export const getFacultyDashboard = () =>
@@ -85,6 +102,8 @@ export const getFacultyDashboard = () =>
       gradingQueue: TeachingSubmission[]
     }
   }>({ method: "get", url: "/faculty/dashboard" })
+export const getRiskSnapshots = (sectionId: string) =>
+  apiRequest<Page<RiskSnapshot>>({ method: "get", url: `/risk?sectionId=${encodeURIComponent(sectionId)}` })
 export const getTeachingCourses = () =>
   apiRequest<Page<TeachingCourse>>({ method: "get", url: "/courses" })
 export const getTeachingCourse = (courseId: string) =>
@@ -189,9 +208,7 @@ export const getGradebook = (courseId: string) =>
     method: "get",
     url: `/courses/${courseId}/gradebook`,
   })
-export const getSchedulerAdvice = () =>
-  apiRequest<{
-    data: {
-      recommendations: { date: string; rationale: string; status: string }[]
-    }
-  }>({ method: "post", url: "/scheduler/recommendations" })
+export type SchedulerDay = { date: string; loadScore: number | null; loadUnit: string | null; overloaded: boolean; eligible: boolean; reasons: string[] }
+export type SchedulerResult = { id: string; generatedAt: string; expiresAt: string; timezone: string; threshold: number; thresholdUnit: string | null; status: "ready" | "insufficient_data" | "unavailable"; days: SchedulerDay[]; recommendations: { date: string; rank: number; label: string; reason: string }[]; override: { allowed: boolean; reasonRequired: boolean } }
+export const getSchedulerAdvice = (input: { sectionIds: string[]; assessmentKind: "assignment" | "quiz"; candidateDate: string; windowStart: string; assessmentId?: string | null }) =>
+  apiRequest<{ data: SchedulerResult }>({ method: "post", url: "/scheduler/recommendations", data: { ...input, windowDays: 14 } })

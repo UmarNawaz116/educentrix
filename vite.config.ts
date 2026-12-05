@@ -7,16 +7,21 @@ import { defineConfig } from "vitest/config"
 
 const projectRoot = path.dirname(fileURLToPath(import.meta.url))
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  return ({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
       "@": path.resolve(projectRoot, "src"),
     },
+    dedupe: ["react", "react-dom"],
   },
   server: {
     port: 5173,
     strictPort: true,
+    // The embedded browser cannot maintain Vite's websocket in test/demo mode.
+    // Disable HMR there so a stale websocket cannot corrupt the React module graph.
+    hmr: mode === "test" ? false : undefined,
   },
   preview: {
     port: 4173,
@@ -35,4 +40,5 @@ export default defineConfig({
       exclude: ["src/components/ui/**", "src/main.tsx", "src/test/**"],
     },
   },
+  })
 })

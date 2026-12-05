@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "dev:mock": "vite --host 127.0.0.1 --mode test",
+    "build:demo": "vite build --mode test",
+    "preview:demo": "npm run build:demo && vite preview --host 127.0.0.1 --port 4173",
     "lint": "eslint . --max-warnings=0",
     "lint:fix": "npm run lint -- --fix",
     "format": "prettier . --write",

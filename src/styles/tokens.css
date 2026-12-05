@@ -1,5 +1,14 @@
 :root,
 [data-accent="iris"] {
+  --aurora-royal: #5941c8;
+  --aurora-iris: #896cf5;
+  --aurora-lilac: #bba7ff;
+  --aurora-cyan: #83ddf2;
+  --aurora-jade: #72e3bd;
+  --aurora-champagne: #f3c77b;
+  --aurora-rose: #f2b8c8;
+  --aurora-pearl: #f5f3fc;
+  --aurora-midnight: #17182b;
   --background: #f7f8fc;
   --foreground: #15213c;
   --card: #ffffff;
@@ -62,6 +71,11 @@
   --accent-foreground: #104568;
   --ring: #1767a0;
   --chart-1: #1767a0;
+  --aurora-royal: #2d6f9f;
+  --aurora-iris: #5e9fd0;
+  --aurora-lilac: #b6d8f4;
+  --aurora-cyan: #83ddf2;
+  --aurora-jade: #72e3bd;
 }
 
 [data-accent="forest"] {
@@ -75,6 +89,11 @@
   --accent-foreground: #134e4a;
   --ring: #0f766e;
   --chart-1: #0f766e;
+  --aurora-royal: #176f6a;
+  --aurora-iris: #3fb7a2;
+  --aurora-lilac: #9ce8d2;
+  --aurora-cyan: #83ddf2;
+  --aurora-jade: #72e3bd;
 }
 
 [data-accent="plum"] {
@@ -88,6 +107,11 @@
   --accent-foreground: #5c2d55;
   --ring: #8a437e;
   --chart-1: #8a437e;
+  --aurora-royal: #743f88;
+  --aurora-iris: #aa70c0;
+  --aurora-lilac: #d4b4ec;
+  --aurora-cyan: #a9dff0;
+  --aurora-jade: #a5e4c9;
 }
 
 .dark {

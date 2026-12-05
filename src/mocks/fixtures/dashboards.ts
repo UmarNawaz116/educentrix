@@ -19,10 +19,10 @@ export const studentDashboardFixture = {
     { value: "6 days", label: "Study streak", detail: "Best this term: 11" },
   ],
   courses: [
-    { code: "CS 491", name: "Final Year Project I", faculty: "Dr. Hammad Iqbal", progress: 78, next: "Prototype review · 4 Dec" },
-    { code: "CS 431", name: "Human–Computer Interaction", faculty: "Dr. Sana Farooq", progress: 84, next: "Usability report · 7 Dec" },
-    { code: "CS 423", name: "Cloud Application Development", faculty: "Prof. Adeel Khan", progress: 69, next: "Lab practical · 9 Dec" },
-    { code: "MGT 302", name: "Technology Entrepreneurship", faculty: "Ms. Rida Ahmed", progress: 73, next: "Pitch outline · 12 Dec" },
+    { id: "course-cs491", code: "CS 491", name: "Final Year Project I", faculty: "Dr. Hammad Iqbal", progress: 78, next: "Prototype review · 4 Dec" },
+    { id: "course-cs431", code: "CS 431", name: "Human–Computer Interaction", faculty: "Dr. Sana Farooq", progress: 84, next: "Usability report · 7 Dec" },
+    { id: "course-cs423", code: "CS 423", name: "Cloud Application Development", faculty: "Prof. Adeel Khan", progress: 69, next: "Lab practical · 9 Dec" },
+    { id: "course-mgt302", code: "MGT 302", name: "Technology Entrepreneurship", faculty: "Ms. Rida Ahmed", progress: 73, next: "Pitch outline · 12 Dec" },
   ],
   deadlines: [
     { date: "03", month: "DEC", title: "Research synthesis", course: "CS 431", due: "Tomorrow · 5:00 PM PKT", status: "In progress" },

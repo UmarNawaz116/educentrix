@@ -28,11 +28,12 @@ const roleSteps = {
 export function OnboardingPage() {
   const { session } = useAuth()
   const navigate = useNavigate()
-  const [step, setStep] = useState(0)
+  const [step, setStep] = useState(() => Number(window.localStorage.getItem(`educentrix.onboarding.${session?.user.role ?? "guest"}`) ?? 0))
 
   if (!session) return null
   const steps = roleSteps[session.user.role]
-  const isLastStep = step === steps.length - 1
+  const isLastStep = step >= steps.length - 1
+  const finish = () => { window.localStorage.setItem(`educentrix.onboarding.${session.user.role}`, String(steps.length)); void navigate(getRoleHome(session.user.role)) }
 
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-8">
@@ -78,14 +79,14 @@ export function OnboardingPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Button
           variant="ghost"
-          onClick={() => void navigate(getRoleHome(session.user.role))}
+          onClick={finish}
         >
           Skip for now
         </Button>
         <Button
           onClick={() =>
             isLastStep
-              ? void navigate(getRoleHome(session.user.role))
+              ? finish()
               : setStep((current) => current + 1)
           }
         >

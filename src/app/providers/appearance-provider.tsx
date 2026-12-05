@@ -12,6 +12,7 @@ const appearanceSchema = z.object({
   mode: z.enum(["light", "dark", "system"]),
   accent: z.enum(["iris", "ocean", "forest", "plum"]),
   contrast: z.enum(["standard", "high"]),
+  transparency: z.enum(["full", "reduced"]),
   fontScale: z.enum(["90", "100", "112.5", "125"]),
   motion: z.enum(["full", "reduced"]),
   dashboardWidgets: z.object({
@@ -27,6 +28,7 @@ const defaultAppearance: AppearanceSettings = {
   mode: "system",
   accent: "iris",
   contrast: "standard",
+  transparency: "full",
   fontScale: "100",
   motion: "full",
   dashboardWidgets: {
@@ -74,6 +76,7 @@ function applyAppearance(settings: AppearanceSettings, prefersDark: boolean) {
   root.dataset.contrast = settings.contrast
   root.dataset.fontScale = settings.fontScale
   root.dataset.motion = settings.motion
+  root.dataset.transparency = settings.transparency
 }
 
 export function AppearanceProvider({ children }: { children: ReactNode }) {

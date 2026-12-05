@@ -37,4 +37,13 @@ describe("StudentDashboardPage", () => {
       ),
     ).toMatchObject({ timetable: false })
   })
+
+  it("uses canonical API course IDs for dashboard course links", () => {
+    renderDashboard()
+
+    expect(screen.getByRole("link", { name: /Final Year Project I/ })).toHaveAttribute(
+      "href",
+      "/student/courses/course-cs491",
+    )
+  })
 })

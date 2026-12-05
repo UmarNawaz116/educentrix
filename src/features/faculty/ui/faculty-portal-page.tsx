@@ -11,6 +11,7 @@ import {
   FileTextIcon,
   GraduationCapIcon,
   MegaphoneIcon,
+  SearchIcon,
   SendIcon,
   UsersRoundIcon,
 } from "lucide-react"
@@ -37,7 +38,9 @@ import {
   publishTeachingAssessment,
   saveGradeDraft,
   updateTeachingAssessment,
+  type SchedulerResult,
 } from "@/features/faculty/api/faculty-teaching-api"
+import { FacultyRiskPage } from "@/features/faculty/ui/faculty-risk-page"
 import { Badge } from "@/shared/ui/badge"
 import { Button } from "@/shared/ui/button"
 import {
@@ -726,7 +729,8 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
     attachments: [] as string[],
   })
   const [preview, setPreview] = useState(false)
-  const [scheduler, setScheduler] = useState<string | null>(null)
+  const [scheduler, setScheduler] = useState<SchedulerResult | null>(null)
+  const [schedulerDate, setSchedulerDate] = useState<string | null>(null)
   useEffect(() => {
     if (existing.data) {
       const item = existing.data.data
@@ -766,12 +770,8 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
     },
   })
   const advice = useMutation({
-    mutationFn: getSchedulerAdvice,
-    onSuccess: (result) =>
-      setScheduler(
-        result.data.recommendations[0]?.rationale ??
-          "No recommendation available.",
-      ),
+    mutationFn: () => getSchedulerAdvice({ sectionIds: [form.sectionId], assessmentKind: form.kind, candidateDate: form.dueAt.slice(0, 10), windowStart: "2027-03-16", assessmentId: assessmentId ?? null }),
+    onSuccess: (result) => { setScheduler(result.data); setSchedulerDate(result.data.recommendations[0]?.date ?? result.data.days[0]?.date ?? null) },
   })
   if (courses.isLoading || existing.isLoading) return <PageLoading />
   if (courses.isError || existing.isError || !courses.data)
@@ -981,11 +981,8 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
               >
                 {advice.isPending ? "Checking…" : "Check timing advisory"}
               </Button>
-              {scheduler ? (
-                <p className="mt-3 text-sm text-muted-foreground">
-                  {scheduler}
-                </p>
-              ) : null}
+              {advice.isError ? <p role="alert" className="mt-3 text-sm text-destructive">The advisory service is unavailable. You may still choose a date manually.</p> : null}
+              {scheduler ? <div className="mt-4 space-y-4"><div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">{scheduler.timezone} · {scheduler.status} · threshold {scheduler.threshold} {scheduler.thresholdUnit}</p><Badge variant="outline">14 days</Badge></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-7">{scheduler.days.map((day) => <button type="button" key={day.date} onClick={() => { setSchedulerDate(day.date); setForm({ ...form, dueAt: `${day.date}T12:00` }) }} className={`rounded-lg border p-2 text-left text-xs transition hover:-translate-y-0.5 ${schedulerDate === day.date ? "border-primary bg-primary/10" : day.overloaded ? "border-risk/40 bg-risk/8" : day.eligible ? "border-success/30 bg-success/6" : "bg-muted/30"}`}><span className="font-semibold">{day.date.slice(5)}</span><span className="mt-1 block text-muted-foreground">{day.loadScore ?? "—"} pts</span><span className="mt-1 block">{day.overloaded ? "Overloaded" : day.eligible ? "Available" : "Unavailable"}</span></button>)}</div><div className="rounded-lg bg-muted/35 p-3 text-sm"><p className="font-semibold">Recommendations</p>{scheduler.recommendations.length ? scheduler.recommendations.map((item) => <button type="button" key={item.date} className="mt-2 block w-full rounded-md p-2 text-left hover:bg-background" onClick={() => { setSchedulerDate(item.date); setForm({ ...form, dueAt: `${item.date}T12:00` }) }}><span className="font-medium">#{item.rank} · {item.label} · {item.date}</span><span className="block text-xs text-muted-foreground">{item.reason}</span></button>) : <p className="mt-2 text-muted-foreground">No recommendation was supplied; manual selection remains available.</p>}</div></div> : null}
             </CardContent>
           </Card>
           {preview ? (
@@ -1022,13 +1019,15 @@ function AssessmentsPage({ quizzes = false }: { quizzes?: boolean }) {
     queryFn: getTeachingAssessments,
   })
   const [filter, setFilter] = useState("all")
+  const [query, setQuery] = useState("")
   if (assessments.isLoading) return <PageLoading />
   if (assessments.isError || !assessments.data)
     return <Problem retry={() => void assessments.refetch()} />
   const work = assessments.data.data.filter(
     (item) =>
       item.kind === (quizzes ? "quiz" : "assignment") &&
-      (filter === "all" || item.status === filter),
+      (filter === "all" || item.status === filter) &&
+      `${item.title} ${item.description}`.toLowerCase().includes(query.toLowerCase()),
   )
   return (
     <section className="flex flex-col gap-6">
@@ -1050,7 +1049,11 @@ function AssessmentsPage({ quizzes = false }: { quizzes?: boolean }) {
           </Button>
         }
       />
-      <div className="flex justify-end">
+      <div className="surface-panel flex flex-wrap gap-3 p-3">
+        <div className="relative min-w-56 flex-1">
+          <SearchIcon className="absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden="true" />
+          <Input className="pl-9" aria-label="Search assessments" placeholder="Search assessments" value={query} onChange={(event) => setQuery(event.target.value)} />
+        </div>
         <select
           className="h-10 rounded-lg border bg-background px-3 text-sm"
           aria-label="Filter assessment status"
@@ -1453,7 +1456,8 @@ function GradingWorkspace({
     )
   const item = assessment.data.data
   const at = submissions.data.data.findIndex((row) => row.id === submissionId)
-  const next = submissions.data.data[at + 1] ?? submissions.data.data[at - 1]
+  const previous = submissions.data.data[at - 1]
+  const next = submissions.data.data[at + 1]
   const validScore =
     score !== "" && Number(score) >= 0 && Number(score) <= item.totalMarks
   return (
@@ -1498,20 +1502,10 @@ function GradingWorkspace({
                 {current.text}
               </p>
             </div>
-            {next ? (
-              <Button
-                className="mt-4 self-end"
-                variant="outline"
-                nativeButton={false}
-                render={
-                  <Link to={`/faculty/grading/${assessmentId}/${next.id}`}>
-                    Next student
-                  </Link>
-                }
-              >
-                Next student
-              </Button>
-            ) : null}
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
+              {previous ? <Button variant="outline" nativeButton={false} render={<Link to={`/faculty/grading/${assessmentId}/${previous.id}`} />}>Previous student</Button> : null}
+              {next ? <Button variant="outline" nativeButton={false} render={<Link to={`/faculty/grading/${assessmentId}/${next.id}`} />}>Next student</Button> : null}
+            </div>
           </CardContent>
         </Card>
         <Card>
@@ -1579,7 +1573,9 @@ function GradingWorkspace({
             <Button
               className="w-full"
               disabled={!confirm || !validScore || dirty || publish.isPending}
-              onClick={() => publish.mutate()}
+              onClick={() => {
+                if (window.confirm("Publish these marks and feedback to the student?")) publish.mutate()
+              }}
             >
               <CheckCircle2Icon data-icon="inline-start" aria-hidden="true" />
               {publish.isPending ? "Publishing…" : "Publish feedback"}
@@ -1603,6 +1599,8 @@ function GradebookPage() {
     queryFn: getTeachingCourses,
   })
   const [courseId, setCourseId] = useState("course-cs301")
+  const [query, setQuery] = useState("")
+  const [status, setStatus] = useState("all")
   const grades = useQuery({
     queryKey: facultyTeachingKeys.gradebook(courseId),
     queryFn: () => getGradebook(courseId),
@@ -1611,7 +1609,10 @@ function GradebookPage() {
     queryKey: facultyTeachingKeys.assessments,
     queryFn: getTeachingAssessments,
   })
-  const summary = useMemo(() => grades.data?.data ?? [], [grades.data])
+  const summary = useMemo(() => (grades.data?.data ?? []).filter((row) => {
+    const student = row.studentId === "user-student-001" ? "amina rahman" : "omar siddiqui"
+    return (status === "all" || (status === "graded" ? row.grade !== null : row.grade === null)) && student.includes(query.toLowerCase())
+  }), [grades.data, query, status])
   if (courses.isLoading || grades.isLoading || assessments.isLoading)
     return <PageLoading />
   if (
@@ -1660,6 +1661,10 @@ function GradebookPage() {
             students
           </CardDescription>
         </CardHeader>
+        <div className="flex flex-wrap gap-3 border-b px-5 py-4">
+          <Input className="max-w-sm" aria-label="Search gradebook students" placeholder="Search students" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <select className="h-11 rounded-lg border bg-background px-3 text-sm" aria-label="Filter gradebook status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="pending">Awaiting grade</option><option value="graded">Graded</option></select>
+        </div>
         <CardContent className="p-0">
           <div className="divide-y">
             {summary.map((row) => {
@@ -1715,6 +1720,7 @@ export function FacultyPortalPage() {
   const gradingAssessmentId = parts[1] === "grading" ? parts[2] : undefined
   const submissionId = parts[1] === "grading" ? parts[3] : undefined
   if (path === "/faculty/dashboard") return <FacultyDashboard />
+  if (path === "/faculty/insights") return <FacultyRiskPage />
   if (path === "/faculty/courses") return <CoursesPage />
   if (courseId) return <CourseWorkspace courseId={courseId} />
   if (path === "/faculty/assessments/new") return <AssessmentForm />

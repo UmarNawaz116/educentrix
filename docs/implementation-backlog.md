@@ -1,5 +1,7 @@
 # Frontend Implementation Backlog
 
+> Execution status and phase ordering are maintained in [`frontend-completion-backlog.md`](frontend-completion-backlog.md). This document remains the canonical task/dependency/acceptance-test catalogue.
+
 ## Backlog rules
 
 - Status is **Proposed** for every item; no application feature has been implemented.

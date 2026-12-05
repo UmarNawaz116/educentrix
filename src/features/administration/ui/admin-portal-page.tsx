@@ -1,5 +1,6 @@
 /* eslint-disable jsx-a11y/label-has-associated-control, jsx-a11y/aria-role, @typescript-eslint/no-floating-promises, @typescript-eslint/no-misused-promises */
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
+import { useQuery } from "@tanstack/react-query"
 import {
   ArrowUpRightIcon,
   CalendarPlusIcon,
@@ -25,6 +26,7 @@ import {
   CardTitle,
 } from "@/shared/ui/card"
 import { Input } from "@/shared/ui/input"
+import { PageEmpty, PageLoading } from "@/shared/ui/page-state"
 
 type DirectoryUser = {
   id: string
@@ -34,57 +36,6 @@ type DirectoryUser = {
   department: string
   status: "Active" | "Invited" | "Suspended"
 }
-
-const users: readonly DirectoryUser[] = [
-  {
-    id: "ST-10482",
-    name: "Amina Rahman",
-    email: "amina.rahman@northstar.edu",
-    role: "Student",
-    department: "Computing",
-    status: "Active",
-  },
-  {
-    id: "FC-03019",
-    name: "Dr. Sana Farooq",
-    email: "sana.farooq@northstar.edu",
-    role: "Faculty",
-    department: "Computing",
-    status: "Active",
-  },
-  {
-    id: "ST-10491",
-    name: "Omar Siddiqui",
-    email: "omar.siddiqui@northstar.edu",
-    role: "Student",
-    department: "Business",
-    status: "Invited",
-  },
-  {
-    id: "FC-03024",
-    name: "Prof. Adeel Khan",
-    email: "adeel.khan@northstar.edu",
-    role: "Faculty",
-    department: "Mathematics",
-    status: "Active",
-  },
-  {
-    id: "AD-00004",
-    name: "Mariam Iqbal",
-    email: "mariam.iqbal@northstar.edu",
-    role: "Administrator",
-    department: "Academic Affairs",
-    status: "Active",
-  },
-  {
-    id: "ST-10503",
-    name: "Hira Malik",
-    email: "hira.malik@northstar.edu",
-    role: "Student",
-    department: "Design",
-    status: "Suspended",
-  },
-]
 
 const pageNames: Record<string, { title: string; description: string }> = {
   departments: {
@@ -183,13 +134,15 @@ function ManagementTable({
   description: string
   role?: DirectoryUser["role"]
 }) {
+  const directory = useQuery({ queryKey: ["admin", "users"], queryFn: () => apiRequest<{ data: { id: string; displayName: string; email: string; role: string; departmentId: string | null; status: string }[] }>({ method: "get", url: "/admin/users" }) })
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<"All" | DirectoryUser["status"]>("All")
   const [page, setPage] = useState(1)
   const deferredQuery = useDeferredValue(query)
+  const directoryRows = useMemo<DirectoryUser[]>(() => (directory.data?.data ?? []).map((user) => ({ id: user.id, name: user.displayName, email: user.email, role: user.role === "faculty" ? "Faculty" : user.role === "admin" ? "Administrator" : "Student", department: user.departmentId?.replace("dept-", "") ?? "Unassigned", status: user.status === "suspended" ? "Suspended" : user.status === "invited" ? "Invited" : "Active" })), [directory.data?.data])
   const rows = useMemo(
     () =>
-      users.filter(
+      directoryRows.filter(
         (user) =>
           (!role || user.role === role) &&
           (status === "All" || user.status === status) &&
@@ -197,10 +150,13 @@ function ManagementTable({
             .toLowerCase()
             .includes(deferredQuery.toLowerCase()),
       ),
-    [deferredQuery, role, status],
+    [deferredQuery, directoryRows, role, status],
   )
   const visibleRows = rows.slice((page - 1) * 4, page * 4)
   const pages = Math.max(1, Math.ceil(rows.length / 4))
+
+  if (directory.isLoading) return <PageLoading label="Loading institutional directory" />
+  if (directory.isError) return <PageEmpty title="Directory unavailable" description="The administrator directory could not be loaded from the authorized API." />
 
   return (
     <section className="flex flex-col gap-6">
@@ -500,6 +456,15 @@ function EventForm({
                 onChange={(e) => update("imageUrl", e.target.value)}
               />
             </label>
+            <label className="flex flex-col gap-2 text-sm font-medium">
+              Publication state
+              <select className="h-10 rounded-md border bg-background px-3 text-sm" value={form.status} onChange={(e) => update("status", e.target.value)}>
+                <option>Draft</option>
+                <option>Published</option>
+                <option>Cancelled</option>
+                <option>Archived</option>
+              </select>
+            </label>
             {error ? (
               <p
                 className="text-sm text-destructive sm:col-span-2"
@@ -609,6 +574,11 @@ function CampusEvents() {
 }
 
 function Dashboard() {
+  const dashboard = useQuery({ queryKey: ["admin", "dashboard"], queryFn: () => apiRequest<{ data: { asOf: string; metrics: { users: number; courses: number; publishedEvents: number } } }>({ method: "get", url: "/admin/dashboard" }) })
+  if (dashboard.isLoading) return <PageLoading label="Loading institutional overview" />
+  if (dashboard.isError) return <PageEmpty title="Institution overview unavailable" description="Authorized aggregate metrics could not be loaded." />
+  const metrics = dashboard.data?.data.metrics
+  if (!metrics) return <PageEmpty title="Institution overview unavailable" description="The administrator API returned no aggregate metrics." />
   return (
     <section className="flex flex-col gap-7">
       <SectionHeader
@@ -622,11 +592,11 @@ function Dashboard() {
         }
       />
       <div className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2 xl:grid-cols-4">
-        {[
-          ["4,286", "Total students", "+4.8% this term"],
-          ["312", "Faculty", "18 new appointments"],
-          ["186", "Active courses", "91% published"],
-          ["27", "Departments & sections", "3 updates awaiting review"],
+         {[
+           [String(metrics.users), "Authorized directory users", "Supplied by the admin API"],
+           [String(metrics.courses), "Courses in catalog", "Supplied by the admin API"],
+           [String(metrics.publishedEvents), "Published campus events", "Shared event feed"],
+           ["—", "Faculty / enrollment totals", "Not supplied by the current contract"],
         ].map(([value, label, helper]) => (
           <div key={label} className="bg-card p-5">
             <p className="font-heading text-3xl font-semibold" data-tabular>

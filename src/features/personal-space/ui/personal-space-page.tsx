@@ -1,5 +1,5 @@
 /* eslint-disable jsx-a11y/label-has-associated-control */
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { CheckIcon, FlameIcon, PlusIcon, TrophyIcon } from "lucide-react"
 import { Link, useLocation } from "react-router-dom"
@@ -14,7 +14,8 @@ import {
   CardTitle,
 } from "@/shared/ui/card"
 import { Input } from "@/shared/ui/input"
-import { checkInHabit, createHabit, createTask, getHabits, getTasks, personalSpaceKeys, updateTask } from "@/features/personal-space/api/personal-space-api"
+import { checkInHabit, createHabit, createTask, getAchievements, getGoals, getHabits, getRewards, getSkills, getTasks, personalSpaceKeys, updateTask } from "@/features/personal-space/api/personal-space-api"
+import achievementMedallion from "@/assets/liquid-aurora/variants/aurora-achievement-medallion.png"
 
 type Habit = {
   id: string
@@ -98,6 +99,20 @@ export function PersonalSpacePage() {
   const queryClient = useQueryClient()
   const habitQuery = useQuery({ queryKey: personalSpaceKeys.habits, queryFn: getHabits })
   const taskQuery = useQuery({ queryKey: personalSpaceKeys.tasks, queryFn: getTasks })
+  const goalsQuery = useQuery({ queryKey: personalSpaceKeys.goals, queryFn: getGoals })
+  const skillsQuery = useQuery({ queryKey: personalSpaceKeys.skills, queryFn: getSkills })
+  const rewardsQuery = useQuery({ queryKey: personalSpaceKeys.rewards, queryFn: getRewards })
+  const achievementsQuery = useQuery({ queryKey: personalSpaceKeys.achievements, queryFn: getAchievements })
+  const [celebrationId, setCelebrationId] = useState<string | null>(null)
+  useEffect(() => {
+    const earned = achievementsQuery.data?.data.find((achievement) => achievement.earned)
+    if (!earned || typeof window === "undefined") return
+    const key = `educentrix.achievement-seen.${earned.id}`
+    if (!window.localStorage.getItem(key)) {
+      window.localStorage.setItem(key, "1")
+      window.setTimeout(() => setCelebrationId(earned.id), 0)
+    }
+  }, [achievementsQuery.data])
   const [localHabits, setHabits] = useState<Habit[]>([
     {
       id: "water",
@@ -142,7 +157,7 @@ export function PersonalSpacePage() {
   const createTaskMutation = useMutation({ mutationFn: createTask, onSuccess: refreshTasks })
   const updateTaskMutation = useMutation({ mutationFn: ({ id, completed }: { id: string; completed: boolean }) => updateTask(id, completed ? "completed" : "todo"), onSuccess: refreshTasks })
   const completed = habits.filter((habit) => habit.completed).length
-  const xp = 1240 + completed * 10
+  const xp = rewardsQuery.data?.data.xp ?? 0
   const addHabit = () => {
     if (!newHabit.trim()) return
     createHabitMutation.mutate(newHabit.trim())
@@ -340,7 +355,7 @@ export function PersonalSpacePage() {
         <div className="grid gap-5 md:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Research confidence</CardTitle>
+              <CardTitle>{skillsQuery.data?.data[0]?.name ?? "Private skill"}</CardTitle>
               <CardDescription>Academic skill · Target 30 Apr</CardDescription>
             </CardHeader>
             <CardContent>
@@ -377,45 +392,66 @@ export function PersonalSpacePage() {
     return (
       <section className="flex flex-col gap-6">
         <Header
-          title="Achievements"
-          description="Recognition for meaningful progress, never passive activity."
+          title="Achievement Studio"
+          description="A private collection of milestones returned by your academic record."
+          action={<Badge variant="secondary">Level {rewardsQuery.data?.data.level ?? "—"}</Badge>}
         />
-        <div className="grid gap-5 md:grid-cols-3">
-          {[
-            ["First submitted brief", "Academic milestone", "Researcher I"],
-            ["Seven-day rhythm", "Habit milestone", "Steady hand"],
-            ["Planner prepared", "Productivity milestone", "Clear week"],
-          ].map(([title, description, badge]) => (
-            <Card key={title} className="text-center">
+        {celebrationId && (
+          <Card className="border-warning/40 bg-warning/10">
+            <CardContent className="flex items-center justify-between gap-4 py-4">
+              <p className="font-medium">A new milestone is ready to celebrate.</p>
+              <Button variant="ghost" onClick={() => setCelebrationId(null)}>Dismiss</Button>
+            </CardContent>
+          </Card>
+        )}
+        <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-warning/10">
+          <CardContent className="grid items-center gap-6 py-6 md:grid-cols-[auto_1fr]">
+            <img src={achievementMedallion} alt="Aurora achievement medallion" className="mx-auto size-32 object-contain drop-shadow-xl" />
+            <div>
+              <p className="text-sm font-medium text-muted-foreground">Current progression</p>
+              <p className="mt-1 font-heading text-4xl">{xp} XP</p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Level {rewardsQuery.data?.data.level ?? "—"} · {rewardsQuery.data?.data.streakCount ?? 0} day current streak
+              </p>
+              <div className="mt-4 h-3 rounded-full bg-muted" aria-label="Progress to next level">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-primary to-warning transition-[width] duration-500 motion-reduce:transition-none"
+                  style={{ width: `${String(Math.min(100, Math.max(0, ((rewardsQuery.data?.data.currentLevelXp ?? 0) / Math.max(1, rewardsQuery.data?.data.nextLevelXp ?? 1)) * 100)))}%` }}
+                />
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">Progress is presented from the rewards service response.</p>
+            </div>
+          </CardContent>
+        </Card>
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {(achievementsQuery.data?.data ?? []).map((achievement) => (
+            <Card key={achievement.id} className={achievement.earned ? "border-warning/40" : "opacity-75"}>
               <CardHeader>
-                <div className="mx-auto flex size-18 items-center justify-center rounded-full border-4 border-primary/30 bg-primary/10">
-                  <TrophyIcon className="text-primary" aria-hidden="true" />
+                <div className="flex items-center justify-between">
+                  <div className="flex size-14 items-center justify-center rounded-full border border-warning/40 bg-warning/10">
+                    <TrophyIcon className={achievement.earned ? "text-warning" : "text-muted-foreground"} aria-hidden="true" />
+                  </div>
+                  <Badge variant={achievement.earned ? "default" : "outline"}>{achievement.earned ? "Unlocked" : "Locked"}</Badge>
                 </div>
-                <CardTitle>{badge}</CardTitle>
-                <CardDescription>{description}</CardDescription>
+                <CardTitle className="mt-4">{achievement.title}</CardTitle>
+                <CardDescription>{achievement.description}</CardDescription>
               </CardHeader>
-              <CardContent>
-                <p className="font-medium">{title}</p>
-                <p className="mt-2 text-sm text-muted-foreground">
-                  Awarded from an approved mock reward response.
-                </p>
+              <CardContent className="text-sm text-muted-foreground">
+                {achievement.earned && achievement.earnedAt ? `Earned ${new Date(achievement.earnedAt).toLocaleDateString()}` : "Keep progressing to unlock this milestone."}
               </CardContent>
             </Card>
           ))}
+          {!achievementsQuery.isPending && (achievementsQuery.data?.data.length ?? 0) === 0 && (
+            <Card className="md:col-span-2 lg:col-span-3"><CardContent className="py-10 text-center text-muted-foreground">No achievement records are available yet.</CardContent></Card>
+          )}
         </div>
         <Card>
           <CardHeader>
-            <CardTitle>Level 8 · Emerging Scholar</CardTitle>
-            <CardDescription>{xp} XP · 260 XP to Level 9</CardDescription>
+            <CardTitle>Reward history</CardTitle>
+            <CardDescription>Reward events remain private and are shown only when supplied by the service.</CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="h-3 rounded-full bg-muted">
-              <div className="h-full w-[74%] rounded-full bg-primary" />
-            </div>
-            <p className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-              <FlameIcon className="text-warning" aria-hidden="true" />
-              Current study rhythm: 4 days. Reward history is private.
-            </p>
+            <p className="flex items-center gap-2 text-sm text-muted-foreground"><FlameIcon className="text-warning" aria-hidden="true" /> Current streak: {rewardsQuery.data?.data.streakCount ?? 0} days.</p>
           </CardContent>
         </Card>
       </section>
@@ -478,11 +514,11 @@ export function PersonalSpacePage() {
       <div className="grid gap-5 md:grid-cols-3">
         {(
           [
-            ["Goals", "2 active goals", "/student/personal/goals"],
-            ["Skills", "Research confidence · 68%", "/student/personal/goals"],
+            ["Goals", String(goalsQuery.data?.data.length ?? 0) + " active goals", "/student/personal/goals"],
+            ["Skills", String(skillsQuery.data?.data.length ?? 0) + " private skills", "/student/personal/goals"],
             [
               "Achievements",
-              "3 recent badges",
+              String(achievementsQuery.data?.data.length ?? 0) + " recent badges",
               "/student/personal/achievements",
             ],
           ] as const

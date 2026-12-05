@@ -1,5 +1,5 @@
-import { useState } from "react"
-import { useQuery } from "@tanstack/react-query"
+import { useEffect, useState } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   ArrowUpRightIcon,
   BellIcon,
@@ -24,14 +24,16 @@ import { EduCentrixLogo } from "@/assets/brand/educentrix-logo"
 import { useAppearance } from "@/app/providers/appearance-provider"
 import { useAuth } from "@/features/auth/model/auth-context"
 import { Avatar, AvatarFallback } from "@/shared/ui/avatar"
-import { Button, buttonVariants } from "@/shared/ui/button"
+import { Button } from "@/shared/ui/button"
 import { cn } from "@/shared/lib/utils"
 
 import { roleNavigation, roleNavigationItems } from "./navigation"
 import { CommandPalette } from "./command-palette"
 import {
   getNotifications,
+  markAllNotificationsRead,
   notificationQueryKey,
+  setNotificationRead,
 } from "@/features/notifications/api/notifications-api"
 
 function initials(name: string) {
@@ -131,18 +133,35 @@ function ShellNav({
 
 export function AppShell() {
   const { session, signOut } = useAuth()
+  const [online, setOnline] = useState(() => navigator.onLine)
   const [signingOut, setSigningOut] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
   const { appearance, updateAppearance } = useAppearance()
   const navigate = useNavigate()
   const location = useLocation()
+  const queryClient = useQueryClient()
   const notificationQuery = useQuery({
     queryKey: notificationQueryKey,
     queryFn: getNotifications,
     enabled: Boolean(session),
   })
+  const markAll = useMutation({ mutationFn: markAllNotificationsRead, onSuccess: () => void queryClient.invalidateQueries({ queryKey: notificationQueryKey }) })
+  const markRead = useMutation({ mutationFn: ({ id }: { id: string }) => setNotificationRead(id, true), onSuccess: () => void queryClient.invalidateQueries({ queryKey: notificationQueryKey }) })
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => { if (event.key === "Escape") { setNotificationsOpen(false); setProfileOpen(false) } }
+    window.addEventListener("keydown", onKeyDown)
+    return () => window.removeEventListener("keydown", onKeyDown)
+  }, [])
+  useEffect(() => {
+    const handleOnline = () => setOnline(true)
+    const handleOffline = () => setOnline(false)
+    window.addEventListener("online", handleOnline)
+    window.addEventListener("offline", handleOffline)
+    return () => { window.removeEventListener("online", handleOnline); window.removeEventListener("offline", handleOffline) }
+  }, [])
   if (!session) {
     return null
   }
@@ -161,6 +180,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+      {!online ? <div role="status" className="fixed inset-x-0 top-0 z-[60] border-b border-warning/30 bg-warning/10 px-4 py-2 text-center text-xs font-medium text-warning-foreground">You’re offline. Academic changes are not queued; reconnect before submitting or publishing work.</div> : null}
       <a
         href="#main-content"
         className="fixed top-3 left-3 z-50 -translate-y-20 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-transform focus:translate-y-0"
@@ -263,21 +283,17 @@ export function AppShell() {
                 <MoonIcon aria-hidden="true" />
               )}
             </Button>
-            <Link
-              aria-label="View notifications"
-              className={cn(
-                buttonVariants({ variant: "ghost", size: "icon" }),
-                "relative",
-              )}
-              to="/notifications"
-            >
-              <BellIcon aria-hidden="true" />
-              {(notificationQuery.data?.meta.unreadCount ?? 0) > 0 ? (
-                <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">
-                  {notificationQuery.data?.meta.unreadCount}
-                </span>
-              ) : null}
-            </Link>
+            <div className="relative">
+              <Button aria-label="Open notifications" aria-expanded={notificationsOpen} className="relative" onClick={() => setNotificationsOpen((current) => !current)} size="icon" variant="ghost">
+                <BellIcon aria-hidden="true" />
+                {(notificationQuery.data?.meta.unreadCount ?? 0) > 0 ? <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-primary text-[9px] font-bold text-primary-foreground">{notificationQuery.data?.meta.unreadCount}</span> : null}
+              </Button>
+              {notificationsOpen ? <div role="dialog" aria-label="Notifications" className="aurora-dashboard-popover absolute top-[calc(100%+0.5rem)] right-0 z-50 w-[min(92vw,22rem)] rounded-2xl border bg-popover p-3 text-popover-foreground shadow-xl">
+                <div className="flex items-center justify-between gap-3 px-2 pb-2"><h2 className="font-semibold">Notifications</h2><Button size="sm" variant="ghost" disabled={markAll.isPending || !(notificationQuery.data?.meta.unreadCount)} onClick={() => markAll.mutate()}>Mark all read</Button></div>
+                <div className="max-h-80 overflow-auto">{notificationQuery.isLoading ? <p className="p-3 text-sm text-muted-foreground">Loading notifications…</p> : notificationQuery.data?.data.slice(0, 5).map((item) => <Link key={item.id} to={item.target.href} onClick={() => { if (!item.readAt) markRead.mutate({ id: item.id }); setNotificationsOpen(false) }} className={cn("block rounded-xl p-3 text-sm hover:bg-muted", !item.readAt && "bg-primary/5")}><span className="font-medium">{item.title}</span><span className="mt-1 block text-xs text-muted-foreground">{item.body}</span></Link>)}</div>
+                <Link to="/notifications" onClick={() => setNotificationsOpen(false)} className="mt-2 block rounded-lg px-3 py-2 text-center text-sm font-medium text-primary hover:bg-muted">View notification center</Link>
+              </div> : null}
+            </div>
             <div className="relative">
               <Button
                 aria-controls="profile-menu"

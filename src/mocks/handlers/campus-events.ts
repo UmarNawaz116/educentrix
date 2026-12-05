@@ -27,9 +27,16 @@ export const campusEventHandlers = [
     return HttpResponse.json({ data: event }, { status: 201 })
   }),
   http.patch("*/api/v1/admin/campus/events/:id", async ({ params, request }) => {
+    await delay(120)
+    const session = getActiveDemoSession()
+    if (session?.user.role !== "admin") return error(403, "FORBIDDEN", "Only administrators can maintain campus events.")
     const current = getDemoData().events.find((event) => event.id === String(params.id))
     if (!current) return error(404, "NOT_FOUND", "Event not found.")
-    Object.assign(current, await request.json() as Partial<DemoCampusEvent>)
+    const updates = await request.json() as Partial<DemoCampusEvent>
+    if (updates.title !== undefined && !updates.title.trim()) return error(422, "VALIDATION_FAILED", "Event title cannot be empty.")
+    const wasPublished = current.status === "Published"
+    Object.assign(current, updates)
+    if (!wasPublished && current.status === "Published") getDemoData().users.filter((user) => current.audienceRoles.includes(user.role)).forEach((user) => notify(user.id, { category: "campus", type: "campus_event", title: "New campus event", body: `${current.title} is open for registration.`, target: { type: "campus_event", id: current.id, href: `/student/campus/${current.id}`, available: true } }))
     saveDemoData()
     return HttpResponse.json({ data: current })
   }),

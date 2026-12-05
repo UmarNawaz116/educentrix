@@ -79,8 +79,9 @@ export function LoginPage() {
   }
 
   return (
-    <section className="w-full max-w-md">
+    <section className="auth-form w-full max-w-md">
       <header className="mb-9">
+        <p className="auth-form-kicker">Northstar University · Student access</p>
         <h1 className="font-heading text-3xl font-bold tracking-[-0.035em] sm:text-4xl">Welcome back</h1>
         <p className="mt-3 max-w-sm text-sm leading-6 text-muted-foreground">
           Sign in with your institutional account to continue your academic day.
