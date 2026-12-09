@@ -8,11 +8,50 @@ import type {
 } from "@/features/auth/model/auth-schemas"
 import { sessionSchema, type Session } from "@/features/auth/model/session"
 import { apiRequest } from "@/shared/api/client"
+import { env } from "@/shared/config/env"
 
 const sessionResponseSchema = z.object({ data: sessionSchema })
 const acceptedResponseSchema = z.object({
   data: z.object({ accepted: z.boolean() }),
 })
+
+const backendLoginResponseSchema = z.object({
+  token: z.string().min(1),
+  user: z.object({
+    id: z.string().min(1),
+    name: z.string().min(1),
+    email: z.email(),
+    role: z.enum(["admin", "teacher", "student"]),
+  }),
+})
+
+function toFrontendSession(payload: unknown) {
+  const response = backendLoginResponseSchema.parse(payload)
+  const role = response.user.role === "teacher" ? "faculty" : response.user.role
+  const session = sessionSchema.parse({
+    user: {
+      id: response.user.id,
+      displayName: response.user.name,
+      role,
+      avatarUrl: null,
+    },
+    institution: {
+      id: "educentrix",
+      name: "EduCentrix University",
+      timezone: "Asia/Karachi",
+      locale: "en-PK",
+      weekStartsOn: 1,
+    },
+    capabilities: [],
+    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+  })
+
+  if (typeof window !== "undefined") {
+    window.localStorage.setItem("educentrix.api.token", response.token)
+  }
+
+  return session
+}
 
 export async function login(values: LoginValues): Promise<Session> {
   const payload = await apiRequest<unknown>({
@@ -21,11 +60,19 @@ export async function login(values: LoginValues): Promise<Session> {
     data: values,
   })
 
-  return sessionResponseSchema.parse(payload).data
+  return env.appMode === "api"
+    ? toFrontendSession(payload)
+    : sessionResponseSchema.parse(payload).data
 }
 
 export async function logout() {
-  await apiRequest({ method: "POST", url: "/auth/logout" })
+  if (env.appMode !== "api") {
+    await apiRequest({ method: "POST", url: "/auth/logout" })
+  }
+
+  if (typeof window !== "undefined") {
+    window.localStorage.removeItem("educentrix.api.token")
+  }
 }
 
 export async function requestPasswordRecovery(values: RecoveryRequestValues) {

@@ -172,6 +172,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (env.appMode !== "api" && typeof window !== "undefined") {
       window.localStorage.removeItem(demoSessionStorageKey)
     }
+    if (env.appMode === "api" && typeof window !== "undefined") {
+      window.localStorage.removeItem("educentrix.api.token")
+    }
     setState({
       status: "anonymous",
       session: null,

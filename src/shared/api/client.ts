@@ -25,6 +25,17 @@ export const apiClient = axios.create({
   },
 })
 
+apiClient.interceptors.request.use((config: InternalAxiosRequestConfig) => {
+  if (typeof window !== "undefined") {
+    const token = window.localStorage.getItem("educentrix.api.token")
+    if (token) {
+      config.headers.set("Authorization", `Bearer ${token}`)
+    }
+  }
+
+  return config
+})
+
 apiClient.interceptors.request.use(
   (config: InternalAxiosRequestConfig) => {
     const method = config.method?.toLowerCase()

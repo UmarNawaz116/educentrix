@@ -1,0 +1,11 @@
+{
+  "name": "educentrix",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:api": "npm run dev -w @educentrix/api"
+  }
+}

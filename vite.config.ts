@@ -19,6 +19,12 @@ export default defineConfig(({ mode }) => {
   server: {
     port: 5173,
     strictPort: true,
+    proxy: {
+      "/api": {
+        target: "http://localhost:4000",
+        changeOrigin: true,
+      },
+    },
     // The embedded browser cannot maintain Vite's websocket in test/demo mode.
     // Disable HMR there so a stale websocket cannot corrupt the React module graph.
     hmr: mode === "test" ? false : undefined,
