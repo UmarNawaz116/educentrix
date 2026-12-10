@@ -136,7 +136,8 @@ function FacultyDashboard() {
   const queue = dashboard.data.data.gradingQueue
   const work = assessments.data.data
   return (
-    <section className="flex flex-col gap-7">
+    <section className="faculty-dashboard-page">
+      <div className="faculty-dashboard-ambient" aria-hidden="true" />
       <Header
       title="Teaching overview, Dr. Hammad"
         description="A focused view of section activity, assessment work, and the decisions that need your academic judgment."
@@ -182,7 +183,7 @@ function FacultyDashboard() {
       />
       <div className="grid items-start gap-5 xl:grid-cols-12">
         <DashboardWidget
-          className="xl:col-span-7"
+          className="faculty-panel faculty-panel--priorities xl:col-span-7"
           title="Teaching priorities"
           description="Move the next piece of learning work forward."
           contentClassName="p-0"
@@ -221,7 +222,7 @@ function FacultyDashboard() {
           )}
         </DashboardWidget>
         <DashboardWidget
-          className="xl:col-span-5"
+          className="faculty-panel faculty-panel--today xl:col-span-5"
           title="Today’s teaching"
           description="Wednesday · Asia/Karachi"
           action={
@@ -261,7 +262,7 @@ function FacultyDashboard() {
           </div>
         </DashboardWidget>
         <DashboardWidget
-          className="xl:col-span-8"
+          className="faculty-panel faculty-panel--courses xl:col-span-8"
           title="Assigned courses"
           description="Course ownership, sections, and current assessment coverage."
           action={
@@ -312,7 +313,7 @@ function FacultyDashboard() {
           </div>
         </DashboardWidget>
         <DashboardWidget
-          className="xl:col-span-4"
+          className="faculty-panel faculty-panel--actions xl:col-span-4"
           title="Quick teaching actions"
           description="Common term work, kept within reach."
         >
@@ -359,15 +360,17 @@ function CoursesPage() {
   if (courses.isError || !courses.data)
     return <Problem retry={() => void courses.refetch()} />
   return (
-    <section className="flex flex-col gap-6">
+    <section className="faculty-courses-page">
       <Header
         title="Courses and sections"
-        description="Teaching spaces, student rosters, materials, and course communication."
+        description="A calm command center for the sections, people, and teaching signals entrusted to you."
       />{" "}
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="faculty-courses-intro glass-surface"><div><p className="type-eyebrow">Spring 2027 · assigned teaching</p><h2>Shape the learning room.</h2><p>Open a course to publish resources, guide enrolled students, and keep every section in rhythm.</p></div><div className="faculty-courses-orbit" aria-hidden="true"><span /><span /><span /><BookOpenIcon /></div><div className="faculty-course-metrics"><span><b>{courses.data.data.length}</b><small>Courses</small></span><span><b>4</b><small>Sections</small></span><span><b>142</b><small>Enrolled</small></span></div></div>
+      <div className="faculty-course-list">
         {courses.data.data.map((course) => (
-          <Card key={course.id}>
+          <Card key={course.id} className="faculty-course-card">
             <CardHeader>
+              <div className="faculty-course-art" aria-hidden="true"><span>{course.code.slice(0, 2)}</span><i /></div>
               <CardTitle>
                 {course.code} · {course.title}
               </CardTitle>
@@ -378,13 +381,13 @@ function CoursesPage() {
                 <Badge variant="secondary">Assigned</Badge>
               </CardAction>
             </CardHeader>
-            <CardContent className="flex justify-end">
+            <CardContent className="faculty-course-card-footer"><span><UsersRoundIcon aria-hidden="true" /> Assigned teaching space</span>
               <Button
                 size="sm"
                 nativeButton={false}
                 render={
                   <Link to={`/faculty/courses/${course.id}`}>
-                    Open workspace
+                    Open workspace <ChevronRightIcon data-icon="inline-end" aria-hidden="true" />
                   </Link>
                 }
               >
@@ -474,7 +477,9 @@ function CourseWorkspace({ courseId }: { courseId: string }) {
       />
     )
   return (
-    <section className="flex flex-col gap-6">
+    <section className="faculty-course-workspace-page">
+      <div className="faculty-course-breadcrumb"><Link to="/faculty/courses">Faculty courses</Link><ChevronRightIcon aria-hidden="true" /><span>{course.data.data.code}</span></div>
+      <header className="faculty-course-hero glass-surface"><div><p className="type-eyebrow">Assigned course · {course.data.data.credits} credits</p><h1>{course.data.data.code} <span>{course.data.data.title}</span></h1><p>Manage sections, publish a clear teaching signal, and keep your roster connected to the work.</p></div><div className="faculty-course-hero-art" aria-hidden="true"><div><BookOpenIcon /></div><span /><span /></div></header>
       <Header
         title={`${course.data.data.code} · ${course.data.data.title}`}
         description="A private teaching workspace for your assigned course."
@@ -489,18 +494,14 @@ function CourseWorkspace({ courseId }: { courseId: string }) {
           </Button>
         }
       />
-      <div className="flex flex-wrap gap-2 border-b pb-3" role="tablist">
+      <div className="faculty-course-tabs" role="tablist" aria-label="Course management sections">
         {(["sections", "materials", "announcements"] as const).map((item) => (
           <button
             key={item}
             type="button"
             role="tab"
             aria-selected={tab === item}
-            className={
-              tab === item
-                ? "rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground"
-                : "rounded-lg px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
-            }
+            className={tab === item ? "is-active" : ""}
             onClick={() => setTab(item)}
           >
             {item.charAt(0).toUpperCase() + item.slice(1)}
@@ -508,7 +509,7 @@ function CourseWorkspace({ courseId }: { courseId: string }) {
         ))}
       </div>
       {tab === "sections" ? (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="faculty-sections-layout"><div className="faculty-sections-main"><div className="faculty-section-heading"><div><p className="type-eyebrow">People and access</p><h2>Roster by section</h2></div><span>{sections.data.data.length} active sections</span></div><div className="grid gap-4 md:grid-cols-2">
           {sections.data.data.map((section) => (
             <SectionCard
               key={section.id}
@@ -517,7 +518,7 @@ function CourseWorkspace({ courseId }: { courseId: string }) {
               capacity={section.capacity}
             />
           ))}
-        </div>
+        </div></div><aside className="faculty-context-panel glass-surface"><p className="type-eyebrow">Selected context</p><h2>Teaching space</h2><p>Select a roster entry or switch tabs to inspect the context without losing your place.</p><div className="faculty-context-stat"><GraduationCapIcon aria-hidden="true" /><span><b>Authorized records</b><small>Only assigned sections are shown.</small></span></div><div className="faculty-context-stat"><MegaphoneIcon aria-hidden="true" /><span><b>Keep students aligned</b><small>Published updates appear in their course workspace.</small></span></div></aside></div>
       ) : null}
       {tab === "materials" ? (
         <div className="grid gap-5 lg:grid-cols-[1fr_0.7fr]">
@@ -785,7 +786,7 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
     )
   const save = () => (assessmentId ? update.mutate() : create.mutate())
   return (
-    <section className="flex max-w-5xl flex-col gap-6">
+    <section className="faculty-assessment-builder-page">
       <Header
         title={assessmentId ? "Manage assessment" : "Create assessment"}
         description="Prepare a complete teaching record, save a draft, then deliberately publish it to enrolled students."
@@ -799,15 +800,17 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
           </Button>
         }
       />
-      <div className="grid gap-5 lg:grid-cols-[1fr_0.7fr]">
-        <Card>
+      <div className="faculty-assessment-save-state" aria-live="polite"><span className={create.isPending || update.isPending ? "is-saving" : ""}>{create.isPending || update.isPending ? "Saving draft…" : assessmentId ? "Editing connected record" : "Draft workspace"}</span><small>Changes stay private until published.</small></div>
+      <div className="faculty-assessment-layout">
+        <Card className="faculty-assessment-form-card">
           <CardHeader>
             <CardTitle>Assessment details</CardTitle>
             <CardDescription>
               Fields marked by context are required before saving.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-2">
+          <CardContent className="faculty-assessment-form-grid">
+            <div className="faculty-form-section-heading sm:col-span-2"><span>01</span><div><p className="type-eyebrow">Identity</p><h2>Set the academic context</h2><p>Choose the course and section that should receive this record.</p></div></div>
             <label className="text-sm font-medium">
               Course
               <select
@@ -857,6 +860,7 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
                 placeholder="e.g. Field observation brief"
               />
             </label>
+            <div className="faculty-form-section-heading sm:col-span-2"><span>02</span><div><p className="type-eyebrow">Brief and policy</p><h2>Make expectations unmistakable</h2><p>Students see the published instructions and submission rules exactly as entered.</p></div></div>
             <label className="text-sm font-medium">
               Type
               <select
@@ -964,16 +968,16 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
             ) : null}
           </CardContent>
         </Card>
-        <div className="space-y-5">
-          <Card>
+        <div className="faculty-assessment-rail">
+          <Card className="faculty-scheduler-card faculty-scheduler-studio">
             <CardHeader>
-              <CardTitle>Smart Assessment Scheduler</CardTitle>
+              <div className="faculty-scheduler-heading"><div><p className="type-eyebrow">Workload intelligence</p><CardTitle>Smart Assessment Scheduler</CardTitle></div><span className="faculty-scheduler-orbit" aria-hidden="true"><span /></span></div>
               <CardDescription>
                 Reserved integration point. This demo only displays an
                 API-supplied advisory; it does not schedule work automatically.
               </CardDescription>
             </CardHeader>
-            <CardContent>
+            <CardContent className="faculty-scheduler-content">
               <Button
                 variant="outline"
                 onClick={() => advice.mutate()}
@@ -982,11 +986,11 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
                 {advice.isPending ? "Checking…" : "Check timing advisory"}
               </Button>
               {advice.isError ? <p role="alert" className="mt-3 text-sm text-destructive">The advisory service is unavailable. You may still choose a date manually.</p> : null}
-              {scheduler ? <div className="mt-4 space-y-4"><div className="flex items-center justify-between"><p className="text-xs text-muted-foreground">{scheduler.timezone} · {scheduler.status} · threshold {scheduler.threshold} {scheduler.thresholdUnit}</p><Badge variant="outline">14 days</Badge></div><div className="grid grid-cols-2 gap-2 sm:grid-cols-7">{scheduler.days.map((day) => <button type="button" key={day.date} onClick={() => { setSchedulerDate(day.date); setForm({ ...form, dueAt: `${day.date}T12:00` }) }} className={`rounded-lg border p-2 text-left text-xs transition hover:-translate-y-0.5 ${schedulerDate === day.date ? "border-primary bg-primary/10" : day.overloaded ? "border-risk/40 bg-risk/8" : day.eligible ? "border-success/30 bg-success/6" : "bg-muted/30"}`}><span className="font-semibold">{day.date.slice(5)}</span><span className="mt-1 block text-muted-foreground">{day.loadScore ?? "—"} pts</span><span className="mt-1 block">{day.overloaded ? "Overloaded" : day.eligible ? "Available" : "Unavailable"}</span></button>)}</div><div className="rounded-lg bg-muted/35 p-3 text-sm"><p className="font-semibold">Recommendations</p>{scheduler.recommendations.length ? scheduler.recommendations.map((item) => <button type="button" key={item.date} className="mt-2 block w-full rounded-md p-2 text-left hover:bg-background" onClick={() => { setSchedulerDate(item.date); setForm({ ...form, dueAt: `${item.date}T12:00` }) }}><span className="font-medium">#{item.rank} · {item.label} · {item.date}</span><span className="block text-xs text-muted-foreground">{item.reason}</span></button>) : <p className="mt-2 text-muted-foreground">No recommendation was supplied; manual selection remains available.</p>}</div></div> : null}
+              {scheduler ? <div className="faculty-scheduler-results"><div className="faculty-scheduler-meta"><p>{scheduler.timezone} · {scheduler.status} · threshold {scheduler.threshold} {scheduler.thresholdUnit}</p><Badge variant="outline">14 days</Badge></div><div className="faculty-scheduler-heatmap" aria-label="Fourteen day workload heatmap">{scheduler.days.map((day) => <button type="button" key={day.date} onClick={() => { setSchedulerDate(day.date); setForm({ ...form, dueAt: `${day.date}T12:00` }) }} className={`faculty-scheduler-day ${schedulerDate === day.date ? "is-selected" : day.overloaded ? "is-overloaded" : day.eligible ? "is-eligible" : "is-unavailable"}`}><span className="font-semibold">{day.date.slice(5)}</span><span>{day.loadScore ?? "—"} pts</span><span>{day.overloaded ? "Overloaded" : day.eligible ? "Available" : "Unavailable"}</span></button>)}</div><div className="faculty-scheduler-recommendations"><div><p className="type-eyebrow">Ranked recommendations</p><p className="font-semibold">Choose a supported date</p></div>{scheduler.recommendations.length ? scheduler.recommendations.map((item) => <button type="button" key={item.date} className={`faculty-scheduler-recommendation ${schedulerDate === item.date ? "is-selected" : ""}`} onClick={() => { setSchedulerDate(item.date); setForm({ ...form, dueAt: `${item.date}T12:00` }) }}><span className="faculty-scheduler-rank">0{item.rank}</span><span><span className="font-medium">{item.label} · {item.date}</span><span className="block text-xs text-muted-foreground">{item.reason}</span></span></button>) : <p className="text-sm text-muted-foreground">No recommendation was supplied; manual selection remains available.</p>}</div><p className="faculty-scheduler-note">Selecting a day updates the assessment editor above. No assessment is scheduled automatically.</p></div> : null}
             </CardContent>
           </Card>
           {preview ? (
-            <Card>
+            <Card className="faculty-assessment-preview-card">
               <CardHeader>
                 <CardTitle>Student preview</CardTitle>
                 <CardDescription>
@@ -1030,7 +1034,7 @@ function AssessmentsPage({ quizzes = false }: { quizzes?: boolean }) {
       `${item.title} ${item.description}`.toLowerCase().includes(query.toLowerCase()),
   )
   return (
-    <section className="flex flex-col gap-6">
+    <section className="faculty-assessments-page">
       <Header
         title={quizzes ? "Quiz records" : "Assessment management"}
         description={
@@ -1049,7 +1053,7 @@ function AssessmentsPage({ quizzes = false }: { quizzes?: boolean }) {
           </Button>
         }
       />
-      <div className="surface-panel flex flex-wrap gap-3 p-3">
+      <div className="faculty-assessment-filter glass-surface flex flex-wrap gap-3 p-3">
         <div className="relative min-w-56 flex-1">
           <SearchIcon className="absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden="true" />
           <Input className="pl-9" aria-label="Search assessments" placeholder="Search assessments" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -1066,7 +1070,7 @@ function AssessmentsPage({ quizzes = false }: { quizzes?: boolean }) {
           <option value="cancelled">Cancelled</option>
         </select>
       </div>
-      <div className="divide-y border-y">
+      <div className="faculty-assessment-list divide-y border-y">
         {work.map((item) => (
           <Link
             key={item.id}
@@ -1142,7 +1146,7 @@ function AssessmentDetail({ assessmentId }: { assessmentId: string }) {
     )
   const item = assessment.data.data
   return (
-    <section className="flex flex-col gap-6">
+    <section className="faculty-grading-page faculty-grading-detail">
       <Header
         title={item.title}
         description={`${item.kind === "quiz" ? "Quiz record" : "Assessment"} · ${item.totalMarks} marks · due ${formatDate(item.dueAt)}`}
@@ -1170,8 +1174,8 @@ function AssessmentDetail({ assessmentId }: { assessmentId: string }) {
           </div>
         }
       />
-      <div className="grid gap-5 lg:grid-cols-[0.8fr_1.2fr]">
-        <Card>
+      <div className="faculty-grading-summary-grid">
+        <Card className="faculty-grading-status-card">
           <CardHeader>
             <CardTitle>Publication status</CardTitle>
             <CardDescription>
@@ -1213,7 +1217,7 @@ function AssessmentDetail({ assessmentId }: { assessmentId: string }) {
             ) : null}
           </CardContent>
         </Card>
-        <Card>
+        <Card className="faculty-grading-roster-card">
           <CardHeader>
             <CardTitle>Submission roster</CardTitle>
             <CardDescription>
@@ -1293,7 +1297,7 @@ function SubmissionRoster({ assessmentId }: { assessmentId: string }) {
       row.studentId.toLowerCase().includes(query.toLowerCase()),
   )
   return (
-    <section className="flex flex-col gap-6">
+    <section className="faculty-grading-page faculty-submission-roster">
       <Header
         title="Submission roster"
         description={`${assessment.data.data.title} · Review actual student work from the shared academic record.`}
@@ -1329,7 +1333,7 @@ function SubmissionRoster({ assessmentId }: { assessmentId: string }) {
           <option value="graded">Graded</option>
         </select>
       </div>
-      <Card>
+      <Card className="faculty-grading-table-card">
         <CardContent className="p-0">
           <div className="divide-y">
             {rows.map((row) => (
@@ -1461,7 +1465,7 @@ function GradingWorkspace({
   const validScore =
     score !== "" && Number(score) >= 0 && Number(score) <= item.totalMarks
   return (
-    <section className="flex flex-col gap-5">
+    <section className="faculty-grading-page faculty-grading-workspace">
       <Header
         title="Grading workspace"
         description={`${item.title} · ${at + 1} of ${submissions.data.data.length} submissions · Changes are kept as a private draft until you publish.`}
@@ -1479,8 +1483,8 @@ function GradingWorkspace({
           </Button>
         }
       />
-      <div className="grid min-h-[32rem] gap-5 xl:grid-cols-[1.1fr_0.9fr]">
-        <Card className="min-h-[28rem]">
+      <div className="faculty-grading-workspace-grid">
+        <Card className="faculty-submission-preview-card">
           <CardHeader>
             <CardTitle>Submission preview</CardTitle>
             <CardDescription>
@@ -1508,7 +1512,7 @@ function GradingWorkspace({
             </div>
           </CardContent>
         </Card>
-        <Card>
+        <Card className="faculty-grading-editor-card">
           <CardHeader>
             <CardTitle>Assessment feedback</CardTitle>
             <CardDescription>
@@ -1633,7 +1637,7 @@ function GradebookPage() {
       />
     )
   return (
-    <section className="flex flex-col gap-6">
+    <section className="faculty-grading-page faculty-gradebook-page">
       <Header
         title="Course gradebook"
         description="Published feedback and grading drafts from the same shared student submissions."
@@ -1652,7 +1656,7 @@ function GradebookPage() {
           </select>
         }
       />
-      <Card>
+      <Card className="faculty-gradebook-card">
         <CardHeader>
           <CardTitle>Recorded submissions</CardTitle>
           <CardDescription>

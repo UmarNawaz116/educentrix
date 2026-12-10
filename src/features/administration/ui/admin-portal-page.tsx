@@ -1,4 +1,4 @@
-/* eslint-disable jsx-a11y/label-has-associated-control, jsx-a11y/aria-role, @typescript-eslint/no-floating-promises, @typescript-eslint/no-misused-promises */
+/* eslint-disable jsx-a11y/label-has-associated-control, jsx-a11y/aria-role, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions, @typescript-eslint/no-floating-promises, @typescript-eslint/no-misused-promises */
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -10,6 +10,7 @@ import {
   MoreHorizontalIcon,
   PlusIcon,
   SearchIcon,
+  XIcon,
   UsersRoundIcon,
 } from "lucide-react"
 import { Link, useLocation, useNavigate } from "react-router-dom"
@@ -138,6 +139,7 @@ function ManagementTable({
   const [query, setQuery] = useState("")
   const [status, setStatus] = useState<"All" | DirectoryUser["status"]>("All")
   const [page, setPage] = useState(1)
+  const [selectedUser, setSelectedUser] = useState<DirectoryUser | null>(null)
   const deferredQuery = useDeferredValue(query)
   const directoryRows = useMemo<DirectoryUser[]>(() => (directory.data?.data ?? []).map((user) => ({ id: user.id, name: user.displayName, email: user.email, role: user.role === "faculty" ? "Faculty" : user.role === "admin" ? "Administrator" : "Student", department: user.departmentId?.replace("dept-", "") ?? "Unassigned", status: user.status === "suspended" ? "Suspended" : user.status === "invited" ? "Invited" : "Active" })), [directory.data?.data])
   const rows = useMemo(
@@ -159,7 +161,7 @@ function ManagementTable({
   if (directory.isError) return <PageEmpty title="Directory unavailable" description="The administrator directory could not be loaded from the authorized API." />
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="admin-management-page flex flex-col gap-6">
       <SectionHeader
         title={title}
         description={description}
@@ -170,7 +172,12 @@ function ManagementTable({
           </Button>
         }
       />
-      <Card>
+      <div className="admin-management-tabs" role="tablist" aria-label="Directory views">
+        <Link className={!role ? "is-active" : ""} to="/admin/users">All people</Link>
+        <Link className={role === "Student" ? "is-active" : ""} to="/admin/students">Students</Link>
+        <Link className={role === "Faculty" ? "is-active" : ""} to="/admin/faculty">Faculty</Link>
+      </div>
+      <Card className="admin-management-card">
         <CardHeader className="gap-4 md:flex md:flex-row md:items-center md:justify-between">
           <div>
             <CardTitle>Directory</CardTitle>
@@ -264,6 +271,7 @@ function ManagementTable({
                         aria-label={`More actions for ${user.name}`}
                         size="icon-sm"
                         variant="ghost"
+                        onClick={() => setSelectedUser(user)}
                       >
                         <MoreHorizontalIcon aria-hidden="true" />
                       </Button>
@@ -307,6 +315,7 @@ function ManagementTable({
           </footer>
         </CardContent>
       </Card>
+      {selectedUser ? <div className="admin-drawer-backdrop" role="button" tabIndex={0} aria-label="Close selected record" onClick={() => setSelectedUser(null)} onKeyDown={(event) => { if (event.key === "Escape" || event.key === "Enter") setSelectedUser(null) }}><aside className="admin-record-drawer" role="dialog" aria-modal="true" aria-labelledby="admin-record-title" onClick={(event) => event.stopPropagation()}><div className="admin-drawer-topline"><span>Selected record</span><Button aria-label="Close selected record" size="icon-sm" variant="ghost" onClick={() => setSelectedUser(null)}><XIcon aria-hidden="true" /></Button></div><div className="admin-record-avatar">{selectedUser.name.slice(0, 1)}</div><h2 id="admin-record-title">{selectedUser.name}</h2><p className="admin-record-email">{selectedUser.email}</p><div className="admin-record-status"><StatusBadge status={selectedUser.status} /><span>{selectedUser.role}</span></div><dl className="admin-record-details"><div><dt>Department</dt><dd>{selectedUser.department}</dd></div><div><dt>Record ID</dt><dd>{selectedUser.id}</dd></div><div><dt>Access note</dt><dd>Server authorization remains authoritative.</dd></div></dl><Link className="admin-drawer-primary" to={`/admin/users/${selectedUser.id}`}>Open full record <ChevronRightIcon aria-hidden="true" /></Link></aside></div> : null}
     </section>
   )
 }
@@ -371,12 +380,13 @@ function EventForm({
     }
   }
   return (
-    <section className="flex max-w-3xl flex-col gap-6">
+    <section className="admin-event-editor flex max-w-5xl flex-col gap-6">
       <SectionHeader
         title={event ? "Edit campus event" : "Publish a campus event"}
         description="Six required fields keep this FYP publishing workflow concise enough to complete in under two minutes."
       />
-      <Card>
+      <div className="admin-event-editor-grid">
+      <Card className="admin-event-form-card">
         <CardHeader>
           <CardTitle>Event details</CardTitle>
           <CardDescription>
@@ -492,6 +502,11 @@ function EventForm({
           </form>
         </CardContent>
       </Card>
+      <Card className="admin-event-preview-card">
+        <CardHeader><CardTitle>Live preview</CardTitle><CardDescription>How this notice will appear in the campus feed.</CardDescription></CardHeader>
+        <CardContent><div className="admin-event-preview"><div className="admin-event-preview-art"><CalendarPlusIcon aria-hidden="true" /></div><Badge variant={form.status === "Published" ? "secondary" : "outline"}>{form.status}</Badge><h3>{form.title || "Untitled campus event"}</h3><p>{form.description || "Add a concise description to help students understand this notice."}</p><div className="admin-event-preview-meta"><span>{form.date || "Date pending"}</span><span>{form.time || "Time pending"}</span><span>{form.venue || "Venue pending"}</span></div></div></CardContent>
+      </Card>
+      </div>
     </section>
   )
 }
@@ -500,6 +515,8 @@ function CampusEvents() {
   const [events, setEvents] = useState<CampusEvent[]>([])
   const [loading, setLoading] = useState(true)
   const [failed, setFailed] = useState(false)
+  const [query, setQuery] = useState("")
+  const [status, setStatus] = useState("All")
   useEffect(() => {
     let alive = true
     apiRequest<{ data: CampusEvent[] }>({
@@ -528,7 +545,7 @@ function CampusEvents() {
       </p>
     )
   return (
-    <section className="flex flex-col gap-6">
+    <section className="admin-campus-page flex flex-col gap-6">
       <SectionHeader
         title="Campus Notice Board"
         description="Publish and maintain institution-wide events. This is a frontend demo workflow, not an authorization control."
@@ -539,9 +556,10 @@ function CampusEvents() {
           </Button>
         }
       />
-      <div className="grid gap-4 lg:grid-cols-2">
-        {events.map((event) => (
-          <Card key={event.id}>
+      <div className="admin-event-toolbar"><div className="admin-event-search"><SearchIcon aria-hidden="true" /><Input aria-label="Search campus events" placeholder="Search notices, venues or organisers" value={query} onChange={(event) => setQuery(event.target.value)} /></div><label className="sr-only" htmlFor="event-status-filter">Filter event status</label><select id="event-status-filter" value={status} onChange={(event) => setStatus(event.target.value)}><option>All</option><option>Published</option><option>Draft</option><option>Scheduled</option><option>Cancelled</option></select></div>
+      <div className="admin-event-grid">
+        {events.filter((event) => (status === "All" || event.status === status) && `${event.title} ${event.venue} ${event.organizer}`.toLowerCase().includes(query.toLowerCase())).map((event) => (
+          <Card className="admin-event-card" key={event.id}>
             <CardHeader>
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -554,7 +572,7 @@ function CampusEvents() {
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-muted-foreground">{event.description}</p>
+              <div className="admin-event-card-art"><CalendarPlusIcon aria-hidden="true" /></div><p className="text-muted-foreground">{event.description}</p>
               <p className="mt-4 text-sm">
                 {event.venue} · {event.organizer}
               </p>

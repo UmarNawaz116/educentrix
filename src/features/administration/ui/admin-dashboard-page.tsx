@@ -1,9 +1,10 @@
 import {
+  ArrowUpRightIcon,
   BookOpenCheckIcon,
   Building2Icon,
   CalendarDaysIcon,
+  CheckCircle2Icon,
   ChevronRightIcon,
-  CircleCheckIcon,
   GraduationCapIcon,
   MegaphoneIcon,
   PlusIcon,
@@ -13,97 +14,73 @@ import {
 } from "lucide-react"
 import { Link } from "react-router-dom"
 
-import {
-  adminDashboardFixture as fixture,
-  dashboardFixtureMeta,
-} from "@/mocks/fixtures/dashboards"
+import { adminDashboardFixture as fixture, dashboardFixtureMeta } from "@/mocks/fixtures/dashboards"
 import { Badge } from "@/shared/ui/badge"
 import { Button } from "@/shared/ui/button"
-import {
-  DashboardHeader,
-  DashboardWidget,
-  MetricBand,
-  ProgressList,
-} from "@/shared/ui/dashboard"
+
+const metricIcons = [GraduationCapIcon, UsersRoundIcon, BookOpenCheckIcon, Building2Icon] as const
+const metricTints = ["violet", "cyan", "jade", "champagne"] as const
+
+function SectionHeading({ title, detail, action }: { title: string; detail: string; action?: React.ReactNode }) {
+  return (
+    <div className="admin-section-heading">
+      <div>
+        <h2>{title}</h2>
+        <p>{detail}</p>
+      </div>
+      {action}
+    </div>
+  )
+}
+
+function ReadinessChart() {
+  const points = fixture.management.map((item, index) => `${String(index * 110 + 12)},${String(108 - item.progress * 0.72)}`).join(" ")
+  return (
+    <div className="admin-chart" aria-label="Management readiness trend chart">
+      <svg viewBox="0 0 242 120" role="img" aria-labelledby="readiness-chart-title">
+        <title id="readiness-chart-title">Management readiness values: 94, 91 and 97 percent</title>
+        <defs><linearGradient id="admin-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#83DDF2" stopOpacity=".3" /><stop offset="1" stopColor="#83DDF2" stopOpacity="0" /></linearGradient></defs>
+        <path d={`M 12,108 L ${points} L 232,108 Z`} fill="url(#admin-chart-fill)" />
+        <polyline points={points} fill="none" stroke="#83DDF2" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        {fixture.management.map((item, index) => <circle key={item.label} cx={index * 110 + 12} cy={108 - item.progress * 0.72} r="4.5" fill="#17182B" stroke="#83DDF2" strokeWidth="3" />)}
+      </svg>
+      <div className="admin-chart-labels"><span>Onboarding</span><span>Publishing</span><span>Timetable</span></div>
+    </div>
+  )
+}
 
 export function AdminDashboardPage() {
-  const metrics = [
-    { ...fixture.metrics[0], icon: GraduationCapIcon },
-    { ...fixture.metrics[1], icon: UsersRoundIcon },
-    { ...fixture.metrics[2], icon: BookOpenCheckIcon },
-    { ...fixture.metrics[3], icon: Building2Icon },
-  ]
-  const managementProgress = fixture.management.map((item) => ({
-    label: item.label,
-    value: item.progress,
-    detail: `${item.value} · ${item.detail}`,
-  }))
-
   return (
-    <section className="flex flex-col gap-7 lg:gap-9">
-      <DashboardHeader
-        eyebrow={`${dashboardFixtureMeta.term} · Institutional operations`}
-        title="Institution overview"
-        description={`Good morning, ${fixture.administrator.firstName}. Monitor academic setup, people operations, and campus communication across ${fixture.administrator.institution}.`}
-        badge={dashboardFixtureMeta.mode}
-        action={
-          <Button nativeButton={false} render={<Link to="/admin/campus/new" />}>
-            <PlusIcon data-icon="inline-start" aria-hidden="true" />
-            Publish notice
-          </Button>
-        }
-      />
-
-      <MetricBand metrics={metrics} />
-
-      <div className="grid items-start gap-5 xl:grid-cols-12">
-        <DashboardWidget className="xl:col-span-8" title="Management readiness" description="Term setup completion from approved institutional records." action={<Badge variant="secondary">3 areas</Badge>}>
-          <ProgressList items={managementProgress} />
-        </DashboardWidget>
-
-        <DashboardWidget className="xl:col-span-4" title="Quick administration" description="Frequent institution-level actions." contentClassName="p-0">
-          <nav aria-label="Quick administration actions" className="divide-y">
-            {[
-              { label: "Invite students or faculty", detail: "People and access", to: "/admin/users", icon: UserPlusIcon },
-              { label: "Review academic calendar", detail: "Terms and key dates", to: "/admin/terms", icon: CalendarDaysIcon },
-              { label: "Manage institution settings", detail: "Preferences and identity", to: "/admin/settings", icon: Settings2Icon },
-            ].map((action) => {
-              const Icon = action.icon
-              return (
-                <Link key={action.label} className="group flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-muted/45" to={action.to}>
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-secondary text-secondary-foreground"><Icon className="size-4" aria-hidden="true" /></span>
-                  <span className="min-w-0 flex-1"><span className="block text-sm font-medium group-hover:text-primary">{action.label}</span><span className="mt-0.5 block text-xs text-muted-foreground">{action.detail}</span></span>
-                  <ChevronRightIcon className="size-4 text-muted-foreground group-hover:text-primary" aria-hidden="true" />
-                </Link>
-              )
-            })}
-          </nav>
-        </DashboardWidget>
-
-        <DashboardWidget className="xl:col-span-7" title="Campus notices" description="Publishing state and intended audience." action={<Link className="text-sm font-medium text-primary hover:underline" to="/admin/campus">Manage notices</Link>} contentClassName="p-0">
-          <div className="divide-y">
-            {fixture.notices.map((notice) => (
-              <Link key={notice.title} className="group grid gap-3 px-4 py-4 hover:bg-muted/45 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-5" to="/admin/campus">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2"><MegaphoneIcon className="size-4 shrink-0 text-primary" aria-hidden="true" /><h3 className="truncate text-sm font-medium group-hover:text-primary">{notice.title}</h3></div>
-                  <p className="mt-1 pl-6 text-xs text-muted-foreground">{notice.audience} · {notice.when}</p>
-                </div>
-                <Badge variant={notice.state === "Scheduled" ? "secondary" : notice.state === "Draft" ? "outline" : "default"}>{notice.state}</Badge>
-              </Link>
-            ))}
+    <section className="admin-dashboard-page">
+      <div className="admin-dashboard-atmosphere" aria-hidden="true"><span /><span /></div>
+      <header className="admin-hero">
+        <div className="admin-hero-copy">
+          <div className="admin-kicker"><span className="admin-kicker-dot" />{dashboardFixtureMeta.term}<span className="admin-kicker-divider" />{dashboardFixtureMeta.mode}</div>
+          <h1>Institutional operations,<br /><em>made visible.</em></h1>
+          <p>Good morning, {fixture.administrator.firstName}. Keep {fixture.administrator.institution} moving with a clear view of people, academic setup, and campus communication.</p>
+          <div className="admin-hero-actions">
+            <Button nativeButton={false} render={<Link to="/admin/campus/new" />}><PlusIcon data-icon="inline-start" aria-hidden="true" />Publish notice</Button>
+            <Link className="admin-text-link" to="/admin/users">Open directory <ArrowUpRightIcon aria-hidden="true" /></Link>
           </div>
-        </DashboardWidget>
+        </div>
+        <div className="admin-hero-orbit" aria-hidden="true"><div className="admin-orbit-core"><Building2Icon /></div><span className="admin-orbit-ring admin-orbit-ring-one" /><span className="admin-orbit-ring admin-orbit-ring-two" /><span className="admin-orbit-chip admin-orbit-chip-one">LIVE</span><span className="admin-orbit-chip admin-orbit-chip-two">NORTHSTAR</span></div>
+      </header>
 
-        <DashboardWidget className="xl:col-span-5" title="Recent management activity" description="Fictional audit preview; official audit scope remains contract-dependent." contentClassName="p-0">
-          <ol className="divide-y">
-            {fixture.activity.map((activity) => (
-              <li key={activity.title} className="flex gap-3 px-4 py-4 sm:px-5">
-                <CircleCheckIcon className="mt-0.5 size-4 shrink-0 text-success" aria-hidden="true" />
-                <div><p className="text-sm font-medium">{activity.title}</p><p className="mt-1 text-xs text-muted-foreground">{activity.detail}</p></div>
-              </li>
-            ))}
-          </ol>
-        </DashboardWidget>
+      <section className="admin-metric-grid" aria-label="Institution summary">
+        {fixture.metrics.map((metric, index) => { const Icon = metricIcons[index] ?? Building2Icon; const tint = metricTints[index] ?? "violet"; return <article className={`admin-metric admin-metric-${tint}`} key={metric.label}><div className="admin-metric-icon"><Icon aria-hidden="true" /></div><div><p className="admin-metric-value" data-tabular>{metric.value}</p><h2>{metric.label}</h2><p className="admin-metric-detail">{metric.detail}</p></div></article> })}
+      </section>
+
+      <div className="admin-dashboard-grid">
+        <section className="admin-panel admin-readiness-panel">
+          <SectionHeading title="Operational readiness" detail="A compact view of approved institutional setup." action={<Badge variant="secondary">3 tracked areas</Badge>} />
+          <div className="admin-readiness-layout"><ReadinessChart /><div className="admin-readiness-list">{fixture.management.map((item) => <div className="admin-readiness-row" key={item.label}><div className="admin-readiness-row-top"><span>{item.label}</span><strong>{item.value}</strong></div><div className="admin-progress-track"><i style={{ width: `${String(item.progress)}%` }} /></div><small>{item.detail}</small></div>)}</div></div>
+        </section>
+
+        <aside className="admin-panel admin-actions-panel"><SectionHeading title="Quick administration" detail="Frequent institution-level actions." /><nav aria-label="Quick administration actions">{[{ label: "Invite students or faculty", detail: "People and access", to: "/admin/users", icon: UserPlusIcon }, { label: "Review academic calendar", detail: "Terms and key dates", to: "/admin/terms", icon: CalendarDaysIcon }, { label: "Manage institution settings", detail: "Preferences and identity", to: "/admin/settings", icon: Settings2Icon }].map((action) => { const Icon = action.icon; return <Link className="admin-action-link" key={action.label} to={action.to}><span className="admin-action-icon"><Icon aria-hidden="true" /></span><span><strong>{action.label}</strong><small>{action.detail}</small></span><ChevronRightIcon className="admin-action-chevron" aria-hidden="true" /></Link> })}</nav></aside>
+
+        <section className="admin-panel admin-notices-panel"><SectionHeading title="Campus pulse" detail="Publishing state and intended audience." action={<Link className="admin-panel-link" to="/admin/campus">Manage notices <ArrowUpRightIcon aria-hidden="true" /></Link>} /><div className="admin-notice-list">{fixture.notices.map((notice) => <Link className="admin-notice-row" key={notice.title} to="/admin/campus"><span className="admin-notice-icon"><MegaphoneIcon aria-hidden="true" /></span><span className="admin-notice-copy"><strong>{notice.title}</strong><small>{notice.audience} · {notice.when}</small></span><Badge variant={notice.state === "Scheduled" ? "secondary" : notice.state === "Draft" ? "outline" : "default"}>{notice.state}</Badge></Link>)}</div></section>
+
+        <section className="admin-panel admin-activity-panel"><SectionHeading title="Recent activity" detail="Fictional audit preview; official audit scope remains contract-dependent." /><ol className="admin-activity-list">{fixture.activity.map((activity) => <li key={activity.title}><CheckCircle2Icon aria-hidden="true" /><span><strong>{activity.title}</strong><small>{activity.detail}</small></span></li>)}</ol><Link className="admin-panel-link admin-activity-link" to="/admin/activity">View activity scope <ArrowUpRightIcon aria-hidden="true" /></Link></section>
       </div>
     </section>
   )

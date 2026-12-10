@@ -1,0 +1,13 @@
+# 19-notifications — Notification center
+
+## Audit finding
+Notification workflow not demonstrated; verify shared unread state.
+
+## Page-specific implementation
+Implement/repair glass bell popover and full inbox; separate academic and campus categories, actual unread counter, read/all-read, filters, deep links, preference controls. Use shared mock notification feed; five-day and two-day unsubmitted assignment fixtures, campus publication notification. No frontend cron or fake real delivery. Animate arrival once, focus/escape behavior, readable states. Test header/full-page synchronization, persistence, cross-role event and grade publication where supported.
+
+# Permanent execution contract
+Read AGENTS.md, existing Liquid Aurora design system, proposal, current route inventory, and this folder's references. Apply existing project and installed design/motion/browser skills; no new libraries unless justified. Work on the current frontend development branch; preserve the verified stable checkpoint, teammate code, existing API contracts and authentication. Inspect actual router and component paths before edits. Use the verified HTTP development/demo launch procedure, never file://. Capture baseline at 1440x900 with deterministic demo records. Implement this phase only, do not just plan. Do not replace the established design system or approved assets. Use original art from the repository; existing references are inspiration, never full-page screenshot implementations. Reuse shared semantic theme and motion primitives. Every action must perform its intended operation; preserve existing behavior and add only supported functionality. Include loading, empty, error, success, disabled, validation, permission and retry states where applicable. Do not fake data, analytics, AI results or test output. Mock changes must remain contract-backed and shared across roles; production auth must not use demo bypass.
+
+# Mandatory finish gate
+Open actual browser, inspect baseline and revised screenshots, make a targeted correction pass. Verify day/night for all four themes on touched routes, desktop/mobile/tablet, focus, contrast and reduced motion; test actual scroll/hover/click/keyboard (not just screenshots). No clipping, overlapping text or horizontal overflow. Test all three demo logins and dashboard rendering after each phase. Run relevant configured lint/typecheck/unit/E2E/build and accessibility checks; do not weaken tests or suppress errors. Report exact URL, changed files, before/after screenshots, test counts and limitations. Update traceability and phase status. Commit only reviewed intended changes after gate passes; never alter stable branch or teammates' work. Stop if a regression remains; fix it before proceeding.

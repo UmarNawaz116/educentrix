@@ -1,0 +1,13 @@
+# 18-campus — Student Campus Notice Board
+
+## Audit finding
+Student events route not demonstrated; proposal requires dedicated filterable page.
+
+## Page-specific implementation
+Create editorial event cards with original/authorized artwork, category filters, dates, venue, organizer, detail page and calendar action where supported. Use published shared admin feed, honor audiences and cancellation/archive status; no invented event or registration action. Animate filter changes and event art subtly. Test admin-published event visibility, categories, detail links, notification integration and cancellation.
+
+# Permanent execution contract
+Read AGENTS.md, existing Liquid Aurora design system, proposal, current route inventory, and this folder's references. Apply existing project and installed design/motion/browser skills; no new libraries unless justified. Work on the current frontend development branch; preserve the verified stable checkpoint, teammate code, existing API contracts and authentication. Inspect actual router and component paths before edits. Use the verified HTTP development/demo launch procedure, never file://. Capture baseline at 1440x900 with deterministic demo records. Implement this phase only, do not just plan. Do not replace the established design system or approved assets. Use original art from the repository; existing references are inspiration, never full-page screenshot implementations. Reuse shared semantic theme and motion primitives. Every action must perform its intended operation; preserve existing behavior and add only supported functionality. Include loading, empty, error, success, disabled, validation, permission and retry states where applicable. Do not fake data, analytics, AI results or test output. Mock changes must remain contract-backed and shared across roles; production auth must not use demo bypass.
+
+# Mandatory finish gate
+Open actual browser, inspect baseline and revised screenshots, make a targeted correction pass. Verify day/night for all four themes on touched routes, desktop/mobile/tablet, focus, contrast and reduced motion; test actual scroll/hover/click/keyboard (not just screenshots). No clipping, overlapping text or horizontal overflow. Test all three demo logins and dashboard rendering after each phase. Run relevant configured lint/typecheck/unit/E2E/build and accessibility checks; do not weaken tests or suppress errors. Report exact URL, changed files, before/after screenshots, test counts and limitations. Update traceability and phase status. Commit only reviewed intended changes after gate passes; never alter stable branch or teammates' work. Stop if a regression remains; fix it before proceeding.
