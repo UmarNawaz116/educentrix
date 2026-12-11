@@ -1,4 +1,4 @@
-/* eslint-disable jsx-a11y/label-has-associated-control, jsx-a11y/aria-role, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions, @typescript-eslint/no-floating-promises, @typescript-eslint/no-misused-promises */
+/* eslint-disable jsx-a11y/label-has-associated-control, jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions, @typescript-eslint/no-floating-promises, @typescript-eslint/no-misused-promises */
 import { useDeferredValue, useEffect, useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import {
@@ -16,6 +16,7 @@ import {
 import { Link, useLocation, useNavigate } from "react-router-dom"
 
 import type { CampusEvent } from "@/mocks/fixtures/campus-events"
+import { AdminUserCreatePage, AdminUserDetailPage, AdminUserManagementPage } from "@/features/administration/ui/admin-user-management-page"
 import { apiRequest } from "@/shared/api/client"
 import { Badge } from "@/shared/ui/badge"
 import { Button } from "@/shared/ui/button"
@@ -126,7 +127,7 @@ function StatusBadge({ status }: { status: DirectoryUser["status"] }) {
   )
 }
 
-function ManagementTable({
+export function ManagementTable({
   title,
   description,
   role,
@@ -740,38 +741,20 @@ function Dashboard() {
 
 export function AdminPortalPage() {
   const { pathname } = useLocation()
+  const location = useLocation()
   const [savedEvent, setSavedEvent] = useState<CampusEvent | undefined>()
   if (pathname.endsWith("/dashboard")) return <Dashboard />
-  if (pathname === "/admin/users")
-    return (
-      <ManagementTable
-        title="User management"
-        description="Search and review the institution directory."
-      />
-    )
+  if (pathname === "/admin/users/new") {
+    const requestedRole = new URLSearchParams(location.search).get("role")
+    return <AdminUserCreatePage role={requestedRole === "teacher" || requestedRole === "admin" ? requestedRole : "student"} />
+  }
+  if (pathname === "/admin/users") return <AdminUserManagementPage />
   if (pathname === "/admin/students")
-    return (
-      <ManagementTable
-        title="Student directory"
-        description="Student accounts and enrollment-facing information."
-        role="Student"
-      />
-    )
+    return <AdminUserManagementPage createRole="student" />
   if (pathname === "/admin/faculty")
-    return (
-      <ManagementTable
-        title="Faculty directory"
-        description="Faculty profiles, teaching ownership, and status."
-        role="Faculty"
-      />
-    )
-  if (/\/admin\/users\/[^/]+$/.test(pathname))
-    return (
-      <ManagementTable
-        title="User details"
-        description="Directory detail is represented by the selected demo record."
-      />
-    )
+    return <AdminUserManagementPage createRole="teacher" />
+  const userDetail = /^\/admin\/users\/([^/]+)$/.exec(pathname)
+  if (userDetail) return <AdminUserDetailPage id={userDetail[1] ?? ""} />
   if (pathname === "/admin/campus/new")
     return <EventForm event={undefined} onSaved={setSavedEvent} />
   if (/\/admin\/campus\/[^/]+\/edit$/.test(pathname))

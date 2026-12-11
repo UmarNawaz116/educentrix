@@ -2,7 +2,7 @@
 
 ## Phase 00
 
-Status: **Baseline and contract audit complete; implementation not started**
+Status: **Phase 02 administrator user management implemented**
 Branch: `codex/functional-completion-phase-00`
 Baseline source: `c88de90`
 Audit date: 2026-12-11
@@ -35,4 +35,4 @@ Audit date: 2026-12-11
 
 ### Next approved work
 
-Do not start feature implementation until the backend handoff resolves the canonical contract/version and account-creation policy. The first implementation slice should be admin users/academic structure or assessment/submission, selected with backend owner priority.
+Backend handoff remains required for gradebook/publication, calendar, habits, goals, notifications, quiz attempts, and any department/program/employment profile metadata. Phase 03 should not begin until this administrator workflow is browser-verified against the available runtime.

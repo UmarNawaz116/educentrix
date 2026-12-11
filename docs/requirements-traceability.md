@@ -4,6 +4,8 @@
 
 ## How to read this matrix
 
+The functional completion program was initialized on 2026-12-11. Permanent backlog, API compatibility findings, integration decisions, backend handoff requirements, and initialization evidence are maintained in `docs/functional-completion/`. No requirement is marked complete by initialization alone.
+
 The matrix separates compulsory proposal scope, production essentials, and optional innovations. `FE-*`, `PE-*`, and `OI-*` identifiers point to [implementation-backlog.md](implementation-backlog.md). `AT-*` identifiers point to [acceptance-test-catalog.md](acceptance-test-catalog.md). Source codes use the precedence defined in [README.md](README.md).
 
 No row authorizes backend or AI implementation. Where a criterion depends on those systems, the frontend task covers contract integration, rendering, error states, and evidence collection only.

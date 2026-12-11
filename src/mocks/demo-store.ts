@@ -7,7 +7,7 @@ import type { Role } from "@/features/auth/model/session"
  */
 export const demoStorageKey = "educentrix.demo-data.v1"
 
-export type DemoUser = { id: string; displayName: string; email: string; role: Role; departmentId: string | null; programId: string | null; status: "active" | "invited" | "suspended"; version: string }
+export type DemoUser = { id: string; displayName: string; email: string; role: Role; regNo?: string | null; departmentId: string | null; programId: string | null; status: "active" | "invited" | "suspended"; version: string }
 export type DemoCourse = { id: string; code: string; title: string; credits: number; departmentId: string; termId: string; facultyId: string }
 export type DemoSection = { id: string; courseId: string; code: string; facultyId: string; capacity: number }
 export type DemoAssessment = { id: string; courseId: string; sectionId: string; title: string; kind: "assignment" | "quiz"; dueAt: string; totalMarks: number; status: "draft" | "published" | "cancelled"; description: string; submissionRules: string; attachments: string[] }
@@ -30,8 +30,8 @@ export type DemoData = {
 
 const initialData = (): DemoData => ({
   users: [
-    { id: "user-student-001", displayName: "Amina Rahman", email: "student.demo@northstar.edu", role: "student", departmentId: "dept-computing", programId: "programme-cs", status: "active", version: "1" },
-    { id: "user-student-002", displayName: "Omar Siddiqui", email: "omar.demo@northstar.edu", role: "student", departmentId: "dept-computing", programId: "programme-cs", status: "active", version: "1" },
+    { id: "user-student-001", displayName: "Amina Rahman", email: "student.demo@northstar.edu", role: "student", regNo: "REG-2027-001", departmentId: "dept-computing", programId: "programme-cs", status: "active", version: "1" },
+    { id: "user-student-002", displayName: "Omar Siddiqui", email: "omar.demo@northstar.edu", role: "student", regNo: "REG-2027-002", departmentId: "dept-computing", programId: "programme-cs", status: "active", version: "1" },
     { id: "user-faculty-001", displayName: "Dr. Hammad Iqbal", email: "faculty.demo@northstar.edu", role: "faculty", departmentId: "dept-computing", programId: null, status: "active", version: "1" },
     { id: "user-admin-001", displayName: "Sana Malik", email: "admin.demo@northstar.edu", role: "admin", departmentId: "dept-academic-affairs", programId: null, status: "active", version: "1" },
   ],

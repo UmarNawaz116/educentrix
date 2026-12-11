@@ -49,3 +49,14 @@ Common backend facts: API base prefix is `/api/v1`; bearer authentication is req
 | Quiz submission | Unverified; no route. |
 | Assessment publication | Unverified; no publication route registered in inspected backend router. |
 | Grade publication | Unverified as a separate operation; only grade write route is registered. |
+
+## Phase 01 frontend reconciliation
+
+- Faculty risk now uses `GET /sections/:sectionId/risk`; scheduler uses `POST /sections/:sectionId/scheduler/recommendations` with the verified payload, plus choose/history adapters.
+- Faculty assessment listing/creation is section-scoped and maps frontend fields to `type`, `dueDate`, and `maxMarks`.
+- Grading now uses `PUT /submissions/:id/grade` with `{ marks, feedback }`.
+- Student progress now reads `GET /student/progress`. This aggregate response is not a gradebook or feedback feed, so `/me/grades` remains unresolved.
+- Student assignment submission/retrieval uses multipart `/assessments/:id/submission` and `/submission/me`.
+- Planner and gamification use `/planner` and `/gamification/*`.
+- Calendar, habits, goals, and notifications surface unavailable-service errors in live mode because compatible backend routes were not registered; they never silently return demo records.
+- MSW now mirrors the corrected student/faculty section, assessment-list, risk, and scheduler request shapes for demo mode.

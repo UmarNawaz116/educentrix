@@ -1,7 +1,6 @@
-import axios, {
-  type AxiosRequestConfig,
-  type InternalAxiosRequestConfig,
-} from "axios"
+import axios from "axios"
+import type { AxiosRequestConfig, InternalAxiosRequestConfig } from "axios"
+import type { ZodType } from "zod"
 
 import { env } from "@/shared/config/env"
 
@@ -59,4 +58,12 @@ apiClient.interceptors.response.use(
 export async function apiRequest<T>(config: AxiosRequestConfig): Promise<T> {
   const response = await apiClient.request<T>(config)
   return response.data
+}
+
+/** Fetch and validate a live response at the boundary of the feature adapter. */
+export async function apiRequestParsed<T>(
+  config: AxiosRequestConfig,
+  schema: ZodType<T>,
+): Promise<T> {
+  return schema.parse(await apiRequest<unknown>(config))
 }

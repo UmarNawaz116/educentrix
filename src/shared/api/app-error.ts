@@ -112,6 +112,7 @@ export function normalizeAppError(error: unknown): AppError {
       }
     }
     case 422:
+    case 400:
       return {
         kind: "validation",
         ...metadata,

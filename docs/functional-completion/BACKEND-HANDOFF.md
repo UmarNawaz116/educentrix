@@ -16,6 +16,8 @@ These are contract requests from the frontend team. No backend code was changed.
 
 ## Required backend confirmation
 
+Phase 02 frontend implementation now uses the verified admin user operations. The backend must still confirm whether omitted department/program/employment metadata belongs in a future profile/academic contract, and whether admin-to-admin creation is policy-approved for every admin or requires an additional capability.
+
 1. Publish the canonical versioned OpenAPI contract, including every method, role/ownership rule, UUID identifier, pagination envelope, success envelope, error envelope, request ID, and session-expiry behavior.
 2. Confirm admin account creation policy: supplied temporary password versus invitation/reset flow, first-login behavior, and whether an admin may create another admin.
 3. Publish the assessment publication endpoint and lifecycle, or explicitly remove publication from the compulsory live workflow.
