@@ -9,30 +9,9 @@ npm install
 npm run dev:mock
 ```
 
-The mock environment uses fictional deterministic records and MSW handlers. Production/API mode uses the typed adapters under `src/features/**/api` and `VITE_API_BASE_URL`; the backend remains authoritative for authentication, authorization, grades, risk, scheduler recommendations, rewards, and institutional data.
+The mock environment uses fictional deterministic records, browser-local persistence, and MSW handlers. It is the supported standalone development/demo path and does not require PostgreSQL, a backend server, or an AI service. Use the reset instructions in [`docs/FRONTEND-ONLY-ARCHITECTURE.md`](docs/FRONTEND-ONLY-ARCHITECTURE.md) when you need a clean demo state.
 
-## Run with the integrated backend
-
-The API is in `BACKEND/apps/api` and listens on port `4000`. The Vite development server proxies `/api` requests to it, so the frontend can keep `VITE_API_BASE_URL=/api/v1`.
-
-Start PostgreSQL first, create the `educentrix_dev` database, and copy `BACKEND/apps/api/.env.example` to `BACKEND/apps/api/.env`. Set a secure local `JWT_SECRET` and the correct `DATABASE_URL` for your PostgreSQL instance.
-
-```powershell
-cd BACKEND
-npm install
-npm run db:migrate -w @educentrix/api
-npm run db:seed -w @educentrix/api
-npm run dev:api
-```
-
-In a second terminal:
-
-```powershell
-npm install
-npm run dev
-```
-
-The API health check is available at `http://localhost:4000/api/health` and the API documentation at `http://localhost:4000/api/docs`.
+API mode remains available for future integration through the typed adapters under `src/features/**/api` and `VITE_API_BASE_URL`. It is explicit (`VITE_APP_MODE=api`) and the backend remains authoritative for authentication, authorization, grades, risk, scheduler recommendations, rewards, and institutional data. This repository does not contain the backend implementation.
 
 ## Quality checks
 
@@ -44,4 +23,4 @@ npm run test:e2e
 npm run build
 ```
 
-See [`docs/frontend-completion/ENGINEERING-GUIDE.md`](docs/frontend-completion/ENGINEERING-GUIDE.md), [`docs/frontend-completion/STATUS.md`](docs/frontend-completion/STATUS.md), and [`docs/requirements-traceability.md`](docs/requirements-traceability.md) for setup, contracts, evidence, and known limitations.
+See [`docs/FRONTEND-ONLY-ARCHITECTURE.md`](docs/FRONTEND-ONLY-ARCHITECTURE.md), [`docs/FRONTEND-COMPLETION-STATUS.md`](docs/FRONTEND-COMPLETION-STATUS.md), [`docs/FRONTEND-ACCEPTANCE-MATRIX.md`](docs/FRONTEND-ACCEPTANCE-MATRIX.md), [`docs/DEFERRED-BACKEND-INTEGRATION.md`](docs/DEFERRED-BACKEND-INTEGRATION.md), and [`docs/requirements-traceability.md`](docs/requirements-traceability.md) for setup, contracts, evidence, and known limitations.

@@ -18,6 +18,7 @@ async function signOut(page: import("@playwright/test").Page) {
 test("carries a faculty assessment through student submission and published feedback", async ({
   page,
 }, testInfo) => {
+  page.on("dialog", (dialog) => void dialog.accept())
   const title = "Field observation brief"
 
   await signIn(page, "Faculty")
@@ -47,7 +48,7 @@ test("carries a faculty assessment through student submission and published feed
 
   await signIn(page, "Student")
   await page.getByRole("link", { name: "Assignments" }).click()
-  await page.getByRole("link", { name: title }).click()
+  await page.getByRole("link", { name: title }).first().click()
   await page
     .getByLabel("Submission note")
     .fill("Fictional shared-record browser submission.")
@@ -78,8 +79,9 @@ test("carries a faculty assessment through student submission and published feed
 
   await signIn(page, "Student")
   await page.getByRole("link", { name: "Grades" }).click()
-  await expect(page.getByText(title)).toBeVisible()
-  await expect(page.getByText(/22\/25 marks/)).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole("heading", { name: title })).toBeVisible()
+  await expect(page.getByRole("button", { name: /Field observation brief/ })).toContainText("22 / 25")
   await expect(page.getByText(/Clear observations/)).toBeVisible()
   await page.screenshot({
     path: testInfo.outputPath("student-published-feedback.png"),

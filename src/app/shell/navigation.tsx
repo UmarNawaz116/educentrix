@@ -1,4 +1,5 @@
 import {
+  BrainCircuitIcon,
   BookOpenIcon,
   Building2Icon,
   CalendarDaysIcon,
@@ -35,6 +36,7 @@ export const roleNavigation: Record<Role, readonly NavigationGroup[]> = {
         { label: "Overview", to: "/student/dashboard", icon: LayoutDashboardIcon, description: "Daily priorities" },
         { label: "Courses", to: "/student/courses", icon: BookOpenIcon, description: "Enrolled learning" },
         { label: "Assignments", to: "/student/assignments", icon: ClipboardCheckIcon, description: "Due work" },
+        { label: "Quiz records", to: "/student/quizzes", icon: CalendarDaysIcon, description: "Timed assessments" },
         { label: "Grades", to: "/student/grades", icon: FileCheck2Icon, description: "Published feedback" },
       ],
     },
@@ -60,6 +62,7 @@ export const roleNavigation: Record<Role, readonly NavigationGroup[]> = {
       label: "Review",
       items: [
         { label: "Gradebook", to: "/faculty/gradebook", icon: FileCheck2Icon, description: "Grading queue" },
+        { label: "Risk Detector", to: "/faculty/insights", icon: BrainCircuitIcon, description: "Assigned-section support review" },
       ],
     },
   ],
@@ -70,6 +73,8 @@ export const roleNavigation: Record<Role, readonly NavigationGroup[]> = {
         { label: "Overview", to: "/admin/dashboard", icon: LayoutDashboardIcon, description: "Institutional pulse" },
         { label: "People", to: "/admin/users", icon: UsersRoundIcon, description: "Students and faculty" },
         { label: "Academic setup", to: "/admin/terms", icon: CalendarDaysIcon, description: "Terms and structure" },
+        { label: "Teacher allocation", to: "/admin/sections", icon: BookOpenIcon, description: "Assign faculty to sections" },
+        { label: "Enrollment management", to: "/admin/enrollments", icon: UsersRoundIcon, description: "Manage student section access" },
       ],
     },
     {

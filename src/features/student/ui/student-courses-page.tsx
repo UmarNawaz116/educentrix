@@ -43,7 +43,7 @@ function CourseCard({ course, index, assessmentCount, layout }: { course: Course
     <CourseArtwork index={index} code={course.code} />
     <div className="course-library-card-body">
       <div className="flex items-start justify-between gap-3"><div><p className="course-library-code">{course.code}</p><h2 className="course-library-title">{course.title}</h2></div><span className="course-library-credit">{course.credits} credits</span></div>
-      <p className="course-library-meta">Computing · Spring 2027 · Section A</p>
+      <p className="course-library-meta">Computing · Spring 2027 · Section A{course.faculty?.displayName ? ` · Instructor: ${course.faculty.displayName}` : " · Instructor not assigned"}</p>
       <div className="course-library-progress" aria-label={assessmentCount ? `${String(assessmentCount)} published assessment records` : "No published assessment records"}><div className="flex items-center justify-between gap-3"><span>Published record coverage</span><strong>{assessmentCount ? `${String(recordCoverage)}%` : "—"}</strong></div><span className="course-library-track"><i style={{ width: `${String(recordCoverage)}%`, background: palette.glow }} /></span></div>
       <div className="course-library-footer"><span>{assessmentCount ? `${String(assessmentCount)} assessment${assessmentCount === 1 ? "" : "s"} published` : "Course workspace"}</span><span className="course-library-open">Open workspace <ArrowUpRightIcon aria-hidden="true" /></span></div>
     </div>

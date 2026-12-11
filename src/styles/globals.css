@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Dense academic cards keep their actions above neighboring mobile content. */
+.faculty-grading-status-card,.faculty-grading-roster-card,.faculty-grading-table-card,.faculty-submission-preview-card,.faculty-grading-editor-card,.faculty-gradebook-card,.faculty-scheduler-studio{position:relative;z-index:2}
+
 .app-startup { display: grid; min-height: 100svh; place-items: center; align-content: center; gap: .45rem; background: #12111e; color: #f5f2ff; font-family: Inter, system-ui, sans-serif; text-align: center; }
 .app-startup-mark { display: grid; width: 3rem; height: 3rem; place-items: center; border: 1px solid rgba(187,167,255,.38); border-radius: 1rem; color: #83ddf2; background: linear-gradient(145deg, rgba(137,108,245,.42), rgba(89,65,200,.22)); box-shadow: 0 16px 40px rgba(89,65,200,.28); }
 .app-startup p { margin: .7rem 0 0; font-family: Manrope, system-ui, sans-serif; font-size: 1rem; font-weight: 750; }
@@ -632,7 +635,7 @@ html.dark .v4-metric-row .metric-courses { background: linear-gradient(135deg, r
 @media (prefers-reduced-motion: reduce) { .glass-interactive, .aurora-dashboard-header, .aurora-dashboard-hero .hero-book, .aurora-dashboard-hero .hero-ambient-layer, .dashboard-aurora-orb, .aurora-dashboard-control, .aurora-round-control, .aurora-course-card, .aurora-dashboard-hero a { transition: none; transform: none; }.aurora-course-card .aurora-course-progress i { animation: none; }.aurora-dashboard-header.is-scrolled { padding-top: 0; }.aurora-dashboard-header.is-scrolled::after { backdrop-filter: none; } }
 
 /* Administrator dashboard — Liquid Aurora page composition */
-.admin-dashboard-page { position:relative; isolation:isolate; display:flex; flex-direction:column; gap:1.25rem; padding-bottom:2rem; }
+.admin-dashboard-page { position:relative; isolation:isolate; display:flex; flex-direction:column; gap:1.25rem; max-width:100%; overflow:hidden; padding-bottom:2rem; }
 .admin-dashboard-atmosphere { position:absolute; inset:-3rem -3rem auto; height:34rem; z-index:-1; overflow:hidden; pointer-events:none; background:radial-gradient(circle at 83% 18%, color-mix(in srgb, var(--aurora-cyan) 18%, transparent), transparent 22%),radial-gradient(circle at 42% 5%, color-mix(in srgb, var(--aurora-lilac) 17%, transparent), transparent 30%); }
 .admin-dashboard-atmosphere span { position:absolute; border-radius:50%; filter:blur(54px); opacity:.28; transform:translateY(calc(var(--dashboard-scroll, 0) * -14px)); }.admin-dashboard-atmosphere span:first-child { width:20rem; height:20rem; right:8%; top:0; background:var(--aurora-lilac); }.admin-dashboard-atmosphere span:last-child { width:16rem; height:16rem; left:10%; top:12rem; background:var(--aurora-cyan); }
 .admin-hero { position:relative; min-height:18rem; display:flex; align-items:center; justify-content:space-between; overflow:hidden; padding:2rem clamp(1.25rem, 4vw, 3.5rem); border:1px solid color-mix(in srgb, var(--aurora-lilac) 42%, var(--border)); border-radius:1.75rem; color:#f5f3fc; background:linear-gradient(116deg,#30245f 0%,#5941c8 58%,#2e7186 130%); box-shadow:inset 0 1px 0 #ffffff42,0 1.5rem 3rem color-mix(in srgb, #5941c8 18%, transparent); }

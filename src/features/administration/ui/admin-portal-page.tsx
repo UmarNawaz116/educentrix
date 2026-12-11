@@ -16,7 +16,10 @@ import {
 import { Link, useLocation, useNavigate } from "react-router-dom"
 
 import type { CampusEvent } from "@/mocks/fixtures/campus-events"
-import { AdminUserCreatePage, AdminUserDetailPage, AdminUserManagementPage } from "@/features/administration/ui/admin-user-management-page"
+import { AdminUserDetailPage, AdminUserManagementPage } from "@/features/administration/ui/admin-user-management-page"
+import { AdminUserCreateForm } from "@/features/administration/ui/admin-user-create-form"
+import { AdminAllocationPage } from "@/features/administration/ui/admin-allocation-page"
+import { AdminEnrollmentPage } from "@/features/administration/ui/admin-enrollment-page"
 import { apiRequest } from "@/shared/api/client"
 import { Badge } from "@/shared/ui/badge"
 import { Button } from "@/shared/ui/button"
@@ -746,13 +749,16 @@ export function AdminPortalPage() {
   if (pathname.endsWith("/dashboard")) return <Dashboard />
   if (pathname === "/admin/users/new") {
     const requestedRole = new URLSearchParams(location.search).get("role")
-    return <AdminUserCreatePage role={requestedRole === "teacher" || requestedRole === "admin" ? requestedRole : "student"} />
+    return <AdminUserCreateForm initialRole={requestedRole === "teacher" || requestedRole === "admin" ? requestedRole : "student"} />
   }
   if (pathname === "/admin/users") return <AdminUserManagementPage />
   if (pathname === "/admin/students")
     return <AdminUserManagementPage createRole="student" />
   if (pathname === "/admin/faculty")
     return <AdminUserManagementPage createRole="teacher" />
+  if (pathname === "/admin/sections" || pathname === "/admin/allocations")
+    return <AdminAllocationPage />
+  if (pathname === "/admin/enrollments") return <AdminEnrollmentPage />
   const userDetail = /^\/admin\/users\/([^/]+)$/.exec(pathname)
   if (userDetail) return <AdminUserDetailPage id={userDetail[1] ?? ""} />
   if (pathname === "/admin/campus/new")

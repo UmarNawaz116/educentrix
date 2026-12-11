@@ -15,6 +15,14 @@ export type TeachingSection = {
   code: string
   facultyId: string
   capacity: number
+  course?: {
+    id: string
+    code: string
+    title: string
+    credits: number
+    termId: string
+    facultyId: string
+  }
 }
 export type CourseMaterial = {
   id: string
@@ -43,6 +51,22 @@ export type TeachingAssessment = {
   description: string
   submissionRules: string
   attachments: string[]
+  availableFrom?: string | null
+  durationMinutes?: number | null
+  attemptLimit?: number | null
+  allowedFileTypes?: string[]
+  maxFileSizeMb?: number | null
+  allowLate?: boolean
+  allowResubmission?: boolean
+  rubric?: string | null
+  questions?: {
+    id: string
+    prompt: string
+    type: "single-choice" | "true-false"
+    options: string[]
+    correctOption: string
+    marks: number
+  }[]
 }
 export type TeachingSubmission = {
   id: string
@@ -54,6 +78,17 @@ export type TeachingSubmission = {
   grade: number | null
   feedback: string | null
   publishedAt: string | null
+  attachments?: {
+    id: string
+    submissionId: string | null
+    assessmentId: string
+    studentId: string | null
+    name: string
+    type: string
+    size: number
+    lastModified: number
+    createdAt: string
+  }[]
 }
 export type RosterEntry = {
   sectionId: string
@@ -69,7 +104,8 @@ export type RosterEntry = {
   }
 }
 export type RiskLevel = "low" | "medium" | "high" | "unknown"
-export type RiskStatus = "current" | "stale" | "insufficient_data" | "unavailable"
+export type RiskStatus =
+  "current" | "stale" | "pending" | "insufficient_data" | "unavailable"
 export type RiskSnapshot = {
   studentId: string
   student: { id: string; displayName: string; email: string } | null
@@ -80,13 +116,24 @@ export type RiskSnapshot = {
   computedAt: string
   staleAfter?: string | null
   modelVersion: string
-  evidence: { key: string; label: string; value: number | string | null; unit: string | null }[]
+  evidence: {
+    key: string
+    label: string
+    value: number | string | null
+    unit: string | null
+  }[]
   trend: { date: string; level: RiskLevel }[]
   guidance: string | null
 }
-type Page<T> = { data: T[]; meta: { total: number; page?: number; limit?: number; totalPages?: number } }
+type Page<T> = {
+  data: T[]
+  meta: { total: number; page?: number; limit?: number; totalPages?: number }
+}
 const schedulerEnvelopeSchema = z.object({ data: z.unknown() })
-const riskEnvelopeSchema = z.object({ success: z.boolean(), data: z.array(z.unknown()) })
+const riskEnvelopeSchema = z.object({
+  success: z.boolean(),
+  data: z.array(z.unknown()),
+})
 
 export const facultyTeachingKeys = {
   dashboard: ["faculty", "dashboard"] as const,
@@ -106,9 +153,28 @@ export const getFacultyDashboard = () =>
     }
   }>({ method: "get", url: "/faculty/dashboard" })
 export const getRiskSnapshots = (sectionId: string) =>
-  apiRequestParsed({ method: "get", url: `/sections/${encodeURIComponent(sectionId)}/risk` }, riskEnvelopeSchema).then((response) => ({ data: response.data as RiskSnapshot[], meta: { total: response.data.length } }))
+  apiRequestParsed(
+    { method: "get", url: `/sections/${encodeURIComponent(sectionId)}/risk` },
+    riskEnvelopeSchema,
+  ).then((response) => ({
+    data: response.data as RiskSnapshot[],
+    meta: { total: response.data.length },
+  }))
 export const getTeachingCourses = () =>
-  apiRequest<TeachingSection[]>({ method: "get", url: "/teacher/sections" }).then((sections) => ({ data: sections.map((section) => ({ id: section.courseId, code: section.code, title: section.code, credits: 0, termId: "", facultyId: section.facultyId })), meta: { total: sections.length } }))
+  apiRequest<TeachingSection[]>({
+    method: "get",
+    url: "/teacher/sections",
+  }).then((sections) => ({
+    data: sections.map((section) => ({
+      id: section.courseId,
+      code: section.course?.code ?? section.code,
+      title: section.course?.title ?? section.code,
+      credits: section.course?.credits ?? 0,
+      termId: section.course?.termId ?? "",
+      facultyId: section.facultyId,
+    })),
+    meta: { total: sections.length },
+  }))
 export const getTeachingCourse = (courseId: string) =>
   apiRequest<{ data: TeachingCourse }>({
     method: "get",
@@ -119,6 +185,8 @@ export const getCourseSections = (courseId: string) =>
     method: "get",
     url: `/courses/${courseId}/sections`,
   })
+export const getTeachingSections = () =>
+  apiRequest<TeachingSection[]>({ method: "get", url: "/teacher/sections" })
 export const getRoster = (sectionId: string) =>
   apiRequest<{ data: RosterEntry[] }>({
     method: "get",
@@ -153,11 +221,26 @@ export const addAnnouncement = (
     data,
   })
 export const getTeachingAssessments = () =>
-  apiRequest<TeachingSection[]>({ method: "get", url: "/teacher/sections" }).then(async (sections) => {
-    const pages = await Promise.all(sections.map((section) => getSectionAssessments(section.id)))
-    return { data: pages.flatMap((page) => page.data), meta: { total: pages.reduce((total, page) => total + page.data.length, 0) } }
+  apiRequest<TeachingSection[]>({
+    method: "get",
+    url: "/teacher/sections",
+  }).then(async (sections) => {
+    const pages = await Promise.all(
+      sections.map((section) => getSectionAssessments(section.id)),
+    )
+    return {
+      data: pages.flatMap((page) => page.data),
+      meta: {
+        total: pages.reduce((total, page) => total + page.data.length, 0),
+      },
+    }
   })
-const getSectionAssessments = (sectionId: string) => apiRequest<Page<TeachingAssessment>>({ method: "get", url: `/sections/${sectionId}/assessments`, params: { page: 1, limit: 100 } })
+const getSectionAssessments = (sectionId: string) =>
+  apiRequest<Page<TeachingAssessment>>({
+    method: "get",
+    url: `/sections/${sectionId}/assessments`,
+    params: { page: 1, limit: 100 },
+  })
 export const getTeachingAssessment = (assessmentId: string) =>
   apiRequest<{ data: TeachingAssessment }>({
     method: "get",
@@ -166,27 +249,53 @@ export const getTeachingAssessment = (assessmentId: string) =>
 export const createTeachingAssessment = (
   data: Omit<TeachingAssessment, "id" | "status">,
 ) =>
-  apiRequest<TeachingAssessment>({
+  apiRequest<{ data: TeachingAssessment }>({
     method: "post",
-    url: `/sections/${data.sectionId}/assessments`,
-    data: { type: data.kind, title: data.title, description: data.description, dueDate: data.dueAt, maxMarks: data.totalMarks },
-  }).then((data) => ({ data }))
+    url: "/assessments",
+    data,
+  })
 export const updateTeachingAssessment = (
   assessmentId: string,
   data: Partial<TeachingAssessment>,
 ) =>
-  apiRequest<TeachingAssessment>({
+  apiRequest<{ data: TeachingAssessment }>({
     method: "patch",
     url: `/assessments/${assessmentId}`,
     data,
-  }).then((data) => ({ data }))
+  })
 export const publishTeachingAssessment = (assessmentId: string) =>
-  Promise.reject<{ data: TeachingAssessment }>(new Error(`Assessment publication is not available in the verified backend contract (${assessmentId}).`))
+  apiRequest<{ data: TeachingAssessment }>({
+    method: "post",
+    url: `/assessments/${assessmentId}/publish`,
+  })
 export const getAssessmentSubmissions = (assessmentId: string) =>
   apiRequest<Page<TeachingSubmission>>({
     method: "get",
     url: `/assessments/${assessmentId}/submissions`,
     params: { pageSize: 100 },
+  })
+export type FacultyQuizAttempt = {
+  id: string
+  assessmentId: string
+  studentId: string
+  answers: Record<string, string>
+  score: number | null
+  startedAt: string
+  deadlineAt: string | null
+  submittedAt: string | null
+  status: "in_progress" | "submitted"
+  markedForReview: string[]
+  resultPublishedAt: string | null
+}
+export const getFacultyQuizAttempts = (assessmentId: string) =>
+  apiRequest<{ data: FacultyQuizAttempt[] }>({
+    method: "get",
+    url: `/assessments/${assessmentId}/quiz-attempts`,
+  })
+export const publishQuizResult = (assessmentId: string, attemptId: string) =>
+  apiRequest<{ data: FacultyQuizAttempt }>({
+    method: "post",
+    url: `/assessments/${assessmentId}/quiz-attempts/${attemptId}/publish`,
   })
 export const saveGradeDraft = (
   submissionId: string,
@@ -199,19 +308,75 @@ export const saveGradeDraft = (
     data: { marks: score, feedback },
   }).then((data) => ({ data }))
 export const publishGrade = (submissionId: string) =>
-  Promise.reject<{ data: TeachingSubmission }>(new Error(`Grade publication is not available in the verified backend contract (${submissionId}).`))
+  apiRequest<{ data: TeachingSubmission }>({
+    method: "post",
+    url: `/submissions/${submissionId}/publish-grade`,
+  })
 export const getGradebook = (courseId: string) =>
   apiRequest<{ data: TeachingSubmission[] }>({
     method: "get",
     url: `/courses/${courseId}/gradebook`,
   })
-export type SchedulerDay = { date: string; loadScore: number | null; loadUnit: string | null; overloaded: boolean; eligible: boolean; reasons: string[] }
-export type SchedulerResult = { id: string; generatedAt: string; expiresAt: string; timezone: string; threshold: number; thresholdUnit: string | null; status: "ready" | "insufficient_data" | "unavailable"; days: SchedulerDay[]; recommendations: { date: string; rank: number; label: string; reason: string }[]; override: { allowed: boolean; reasonRequired: boolean } }
-export const getSchedulerAdvice = (input: { sectionIds: string[]; assessmentKind: "assignment" | "quiz"; candidateDate: string; windowStart: string; assessmentId?: string | null }) =>
-  apiRequestParsed({ method: "post", url: `/sections/${encodeURIComponent(input.sectionIds[0] ?? "")}/scheduler/recommendations`, data: { assessmentType: input.assessmentKind, startDate: input.windowStart, windowDays: 14 } }, schedulerEnvelopeSchema).then((response) => response as { data: SchedulerResult })
+export type SchedulerDay = {
+  date: string
+  dayOfWeek?: string
+  loadScore: number | null
+  loadUnit: string | null
+  overloaded: boolean
+  eligible: boolean
+  reasons: string[]
+  commitments?: string[]
+}
+export type SchedulerResult = {
+  id: string
+  generatedAt: string
+  expiresAt: string
+  timezone: string
+  threshold: number
+  thresholdUnit: string | null
+  status: "ready" | "insufficient_data" | "unavailable"
+  days: SchedulerDay[]
+  recommendations: {
+    date: string
+    rank: number
+    label: string
+    reason: string
+  }[]
+  override: { allowed: boolean; reasonRequired: boolean }
+}
+export const getSchedulerAdvice = (input: {
+  sectionIds: string[]
+  assessmentKind: "assignment" | "quiz"
+  candidateDate: string
+  windowStart: string
+  assessmentId?: string | null
+}) =>
+  apiRequestParsed(
+    {
+      method: "post",
+      url: `/sections/${encodeURIComponent(input.sectionIds[0] ?? "")}/scheduler/recommendations`,
+      data: {
+        assessmentType: input.assessmentKind,
+        startDate: input.windowStart,
+        windowDays: 14,
+      },
+    },
+    schedulerEnvelopeSchema,
+  ).then((response) => response as { data: SchedulerResult })
 
-export const chooseSchedulerDate = (sectionId: string, logId: string, chosenDate: string) =>
-  apiRequest<{ data: SchedulerResult }>({ method: "post", url: `/sections/${encodeURIComponent(sectionId)}/scheduler/${encodeURIComponent(logId)}/choose`, data: { chosenDate } })
+export const chooseSchedulerDate = (
+  sectionId: string,
+  logId: string,
+  chosenDate: string,
+) =>
+  apiRequest<{ data: SchedulerResult }>({
+    method: "post",
+    url: `/sections/${encodeURIComponent(sectionId)}/scheduler/${encodeURIComponent(logId)}/choose`,
+    data: { chosenDate },
+  })
 
 export const getSchedulerHistory = (sectionId: string) =>
-  apiRequest<{ data: SchedulerResult[] }>({ method: "get", url: `/sections/${encodeURIComponent(sectionId)}/scheduler/history` })
+  apiRequest<{ data: SchedulerResult[] }>({
+    method: "get",
+    url: `/sections/${encodeURIComponent(sectionId)}/scheduler/history`,
+  })

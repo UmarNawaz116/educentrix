@@ -12,9 +12,11 @@ import {
   UserPlusIcon,
   UsersRoundIcon,
 } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 
 import { adminDashboardFixture as fixture, dashboardFixtureMeta } from "@/mocks/fixtures/dashboards"
+import { apiRequest } from "@/shared/api/client"
 import { Badge } from "@/shared/ui/badge"
 import { Button } from "@/shared/ui/button"
 
@@ -50,6 +52,8 @@ function ReadinessChart() {
 }
 
 export function AdminDashboardPage() {
+  const dashboard = useQuery({ queryKey: ["admin", "dashboard"], queryFn: () => apiRequest<{ data: { metrics: { users: number; courses: number; publishedEvents: number } } }>({ method: "get", url: "/admin/dashboard" }) })
+  const liveMetrics = dashboard.data?.data.metrics
   return (
     <section className="admin-dashboard-page">
       <div className="admin-dashboard-atmosphere" aria-hidden="true"><span /><span /></div>
@@ -67,7 +71,7 @@ export function AdminDashboardPage() {
       </header>
 
       <section className="admin-metric-grid" aria-label="Institution summary">
-        {fixture.metrics.map((metric, index) => { const Icon = metricIcons[index] ?? Building2Icon; const tint = metricTints[index] ?? "violet"; return <article className={`admin-metric admin-metric-${tint}`} key={metric.label}><div className="admin-metric-icon"><Icon aria-hidden="true" /></div><div><p className="admin-metric-value" data-tabular>{metric.value}</p><h2>{metric.label}</h2><p className="admin-metric-detail">{metric.detail}</p></div></article> })}
+        {fixture.metrics.map((metric, index) => { const Icon = metricIcons[index] ?? Building2Icon; const tint = metricTints[index] ?? "violet"; const value = index === 1 ? liveMetrics?.users ?? metric.value : index === 2 ? liveMetrics?.courses ?? metric.value : index === 3 ? liveMetrics?.publishedEvents ?? metric.value : metric.value; return <article className={`admin-metric admin-metric-${tint}`} key={metric.label}><div className="admin-metric-icon"><Icon aria-hidden="true" /></div><div><p className="admin-metric-value" data-tabular>{value}</p><h2>{metric.label}</h2><p className="admin-metric-detail">{metric.detail}</p></div></article> })}
       </section>
 
       <div className="admin-dashboard-grid">

@@ -11,7 +11,7 @@ const roles = [
     heading: "Teaching overview, Dr. Hammad",
     path: "/faculty/dashboard",
   },
-  { label: "Admin", heading: "Institution overview", path: "/admin/dashboard" },
+  { label: "Admin", heading: "Institutional operations, made visible.", path: "/admin/dashboard" },
 ] as const
 
 for (const role of roles) {
@@ -32,7 +32,7 @@ for (const role of roles) {
         .or(page.getByRole("link", { name: "Open search" })),
     ).toBeVisible()
     await expect(
-      page.getByRole("link", { name: "View notifications" }),
+      page.getByRole("button", { name: "Open notifications" }),
     ).toBeVisible()
 
     const hasHorizontalOverflow = await page.evaluate(
@@ -79,7 +79,7 @@ test("uses frontend role guards for wayfinding without claiming security", async
   await page.getByRole("button", { name: "Admin demo" }).click()
   await page.getByRole("button", { name: "Sign in" }).click()
   await expect(
-    page.getByRole("heading", { name: "Institution overview" }),
+    page.getByRole("heading", { name: "Institutional operations, made visible." }),
   ).toBeVisible()
   await page.evaluate(() => {
     window.history.pushState({}, "", "/student/dashboard")

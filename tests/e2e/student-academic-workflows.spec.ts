@@ -9,8 +9,8 @@ async function signIn(page: import("@playwright/test").Page) {
 
 test("shows connected course, calendar, and submission workflows", async ({ page }, testInfo) => {
   await signIn(page)
-  await page.getByRole("link", { name: "Courses" }).click()
-  await expect(page.getByRole("heading", { name: "My courses" })).toBeVisible()
+  await page.getByRole("link", { name: "Courses", exact: true }).click()
+  await expect(page.getByRole("heading", { name: "A clearer way to keep learning." })).toBeVisible()
   await expect(page.getByRole("link", { name: /CS 301/ })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath("student-courses.png"), fullPage: true })
 
@@ -23,8 +23,8 @@ test("shows connected course, calendar, and submission workflows", async ({ page
   await expect(page.getByText("Submission received")).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath("student-submission-receipt.png"), fullPage: true })
 
-  await page.getByRole("button", { name: "Back to work" }).click()
-  await page.getByRole("button", { name: "Schedule" }).click()
-  await expect(page.getByRole("heading", { name: "Academic calendar" })).toBeVisible()
+  await page.getByRole("button", { name: /Back to assignments/ }).click()
+  await page.getByRole("button", { name: "View schedule" }).click()
+  await expect(page.getByRole("heading", { name: "Calendar and timetable" })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath("student-calendar.png"), fullPage: true })
 })

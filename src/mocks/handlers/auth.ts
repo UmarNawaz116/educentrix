@@ -2,7 +2,27 @@ import { delay, http, HttpResponse } from "msw"
 
 import { findDemoAccount, demoAccounts } from "@/mocks/fixtures/auth"
 
-let activeSession = null as typeof demoAccounts.student.session | null
+const demoSessionStorageKey = "educentrix.demo-session.v1"
+
+function readPersistedSession() {
+  if (typeof window === "undefined") return null
+  const stored = window.localStorage.getItem(demoSessionStorageKey)
+  if (!stored) return null
+  try {
+    return JSON.parse(stored) as typeof demoAccounts.student.session
+  } catch {
+    window.localStorage.removeItem(demoSessionStorageKey)
+    return null
+  }
+}
+
+let activeSession = readPersistedSession()
+
+function persistSession(session: typeof activeSession) {
+  if (typeof window === "undefined") return
+  if (session) window.localStorage.setItem(demoSessionStorageKey, JSON.stringify(session))
+  else window.localStorage.removeItem(demoSessionStorageKey)
+}
 
 export function getActiveDemoSession() {
   return activeSession
@@ -10,6 +30,7 @@ export function getActiveDemoSession() {
 
 export function resetDemoSession() {
   activeSession = null
+  persistSession(null)
 }
 
 function errorResponse(
@@ -74,11 +95,13 @@ export const authHandlers = [
     }
 
     activeSession = account.session
+    persistSession(activeSession)
     return HttpResponse.json({ data: account.session })
   }),
 
   http.post("*/api/v1/auth/logout", () => {
     activeSession = null
+    persistSession(null)
     return new HttpResponse(null, { status: 204 })
   }),
 
@@ -140,6 +163,7 @@ export const authHandlers = [
       },
     }
     activeSession = session
+    persistSession(activeSession)
     return HttpResponse.json({ data: session })
   }),
 ]

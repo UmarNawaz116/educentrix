@@ -21,7 +21,7 @@ const userListSchema = z.union([
 
 export type UserRole = AdminUser["role"]
 export type UserListQuery = { page: number; limit: number; role?: UserRole; isActive?: boolean; search?: string }
-export type CreateAdminUserInput = { name: string; email: string; role: UserRole; regNo?: string; password?: string }
+export type CreateAdminUserInput = { name: string; email: string; role: UserRole; regNo?: string }
 
 export const adminUserKeys = {
   all: ["admin", "users"] as const,

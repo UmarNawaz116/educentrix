@@ -119,11 +119,6 @@ const StudentQuizzesPage = lazy(async () => {
   return { default: module.StudentQuizzesPage }
 })
 
-const StudentQuizRecordPage = lazy(async () => {
-  const module = await import("@/features/student/ui/student-academic-records-page")
-  return { default: module.StudentQuizRecordPage }
-})
-
 const StudentGradesPage = lazy(async () => {
   const module = await import("@/features/student/ui/student-academic-records-page")
   return { default: module.StudentGradesPage }
@@ -231,7 +226,7 @@ export const appRoutes = [
                   { path: "assignments", element: <StudentAssessmentsPage /> },
                   { path: "assignments/:assessmentId", element: <StudentAssessmentDetailPage /> },
                   { path: "quizzes", element: <StudentQuizzesPage /> },
-                  { path: "quizzes/:assessmentId", element: <StudentQuizRecordPage /> },
+                  { path: "quizzes/:assessmentId", element: <StudentAssessmentDetailPage /> },
                   { path: "grades", element: <StudentGradesPage /> },
                   { path: "progress", element: <StudentProgressPage /> },
                   { path: "calendar", element: <StudentCalendarPage /> },

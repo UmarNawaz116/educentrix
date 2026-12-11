@@ -5,7 +5,7 @@ export const personalSpaceKeys = { habits: ["personal-space", "habits"] as const
 export const getHabits = () => Promise.reject<{ data: DemoHabit[] }>(new Error("Habits are unavailable in the verified backend contract."))
 export const createHabit = (name: string) => Promise.reject<{ data: DemoHabit }>(new Error(`Habits are unavailable in the verified backend contract (${name}).`))
 export const checkInHabit = (id: string, completed: boolean) => Promise.reject<{ data: { habit: DemoHabit } }>(new Error(`Habits are unavailable in the verified backend contract (${id}:${String(completed)}).`))
-export const getTasks = () => apiRequest<DemoTask[]>({ method: "get", url: "/planner" }).then((data) => ({ data }))
+export const getTasks = () => apiRequest<{ data: DemoTask[] }>({ method: "get", url: "/me/tasks" })
 export const createTask = (title: string) => apiRequest<DemoTask>({ method: "post", url: "/planner", data: { title, startAt: new Date().toISOString(), endAt: new Date(Date.now() + 60 * 60 * 1000).toISOString() } }).then((data) => ({ data }))
 export const updateTask = (id: string, status: DemoTask["status"]) => status === "completed" ? apiRequest<DemoTask>({ method: "post", url: `/planner/${id}/complete` }).then((data) => ({ data })) : apiRequest<DemoTask>({ method: "patch", url: `/planner/${id}`, data: { title: status } }).then((data) => ({ data }))
 export const getGoals = (): Promise<{ data: DemoGoal[] }> => Promise.reject(new Error("Goals are unavailable in the verified backend contract."))

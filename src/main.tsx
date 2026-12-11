@@ -30,13 +30,21 @@ applicationRoot.innerHTML = `
 `
 
 async function bootstrap() {
-  // A delayed service-worker activation must never leave the user with a
-  // blank document. The mock worker continues initializing while the shell
-  // mounts; route requests still use the same MSW handlers once ready.
-  await Promise.race([
-    prepareApplication(),
-    new Promise<void>((resolve) => window.setTimeout(resolve, 2500)),
-  ])
+  try {
+    await prepareApplication()
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown startup error."
+    applicationRoot.innerHTML = `
+      <main class="app-startup app-startup-error" role="alert">
+        <div class="app-startup-mark" aria-hidden="true">!</div>
+        <h1>EduCentrix could not start the demo workspace</h1>
+        <p>The local mock service could not be initialized, so no requests were sent to a real backend.</p>
+        <p class="app-startup-detail">${message.replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</p>
+        <button type="button" onclick="window.location.reload()">Retry startup</button>
+      </main>
+    `
+    return
+  }
 
   createRoot(applicationRoot).render(
     <StrictMode>

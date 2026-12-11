@@ -16,6 +16,9 @@ export default defineConfig(({ mode }) => {
     },
     dedupe: ["react", "react-dom"],
   },
+  optimizeDeps: {
+    include: ["react", "react-dom", "react-dom/client", "react-router-dom"],
+  },
   server: {
     port: 5173,
     strictPort: true,
@@ -25,9 +28,10 @@ export default defineConfig(({ mode }) => {
         changeOrigin: true,
       },
     },
-    // The embedded browser cannot maintain Vite's websocket in test/demo mode.
-    // Disable HMR there so a stale websocket cannot corrupt the React module graph.
-    hmr: mode === "test" ? false : undefined,
+    // Keep React's dev preamble active in demo mode. The embedded browser may
+    // report a websocket warning, but disabling HMR removes the preamble and
+    // can leave React's hooks on a split dev module graph.
+    hmr: mode === "test" ? { overlay: false } : undefined,
   },
   preview: {
     port: 4173,

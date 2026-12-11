@@ -378,7 +378,7 @@ export function AppShell() {
         <main
           id="main-content"
           tabIndex={-1}
-          className="mx-auto min-h-[calc(100vh-4rem)] max-w-[90rem] px-4 py-7 pb-24 sm:px-6 lg:px-8 lg:py-9 lg:pb-9"
+          className="mx-auto min-h-[calc(100vh-4rem)] max-w-[90rem] px-4 py-7 pb-32 sm:px-6 lg:px-8 lg:py-9 lg:pb-9"
         >
           <nav
             aria-label="Breadcrumb"

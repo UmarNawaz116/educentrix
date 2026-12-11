@@ -24,6 +24,7 @@ import {
   facultyTeachingKeys,
   getAnnouncements,
   getAssessmentSubmissions,
+  getFacultyQuizAttempts,
   getCourseSections,
   getFacultyDashboard,
   getGradebook,
@@ -34,12 +35,22 @@ import {
   getTeachingAssessments,
   getTeachingCourse,
   getTeachingCourses,
+  getTeachingSections,
   publishGrade,
+  publishQuizResult,
   publishTeachingAssessment,
   saveGradeDraft,
   updateTeachingAssessment,
   type SchedulerResult,
+  type TeachingSubmission,
 } from "@/features/faculty/api/faculty-teaching-api"
+import {
+  canApplySchedulerDay,
+  displayedRecommendations,
+  schedulerDayState,
+  schedulerIsStale,
+  schedulerStatusMessage,
+} from "@/features/faculty/model/scheduler-utils"
 import { FacultyRiskPage } from "@/features/faculty/ui/faculty-risk-page"
 import { Badge } from "@/shared/ui/badge"
 import { Button } from "@/shared/ui/button"
@@ -59,6 +70,10 @@ import {
 import { Input } from "@/shared/ui/input"
 import { PageEmpty, PageError, PageLoading } from "@/shared/ui/page-state"
 import { Progress, ProgressLabel, ProgressValue } from "@/shared/ui/progress"
+import {
+  getDemoFile,
+  revokeDemoObjectUrl,
+} from "@/shared/storage/demo-file-storage"
 
 const formatDate = (value: string) =>
   new Intl.DateTimeFormat("en", {
@@ -139,7 +154,7 @@ function FacultyDashboard() {
     <section className="faculty-dashboard-page">
       <div className="faculty-dashboard-ambient" aria-hidden="true" />
       <Header
-      title="Teaching overview, Dr. Hammad"
+        title="Teaching overview, Dr. Hammad"
         description="A focused view of section activity, assessment work, and the decisions that need your academic judgment."
         action={
           <Button
@@ -365,12 +380,44 @@ function CoursesPage() {
         title="Courses and sections"
         description="A calm command center for the sections, people, and teaching signals entrusted to you."
       />{" "}
-      <div className="faculty-courses-intro glass-surface"><div><p className="type-eyebrow">Spring 2027 · assigned teaching</p><h2>Shape the learning room.</h2><p>Open a course to publish resources, guide enrolled students, and keep every section in rhythm.</p></div><div className="faculty-courses-orbit" aria-hidden="true"><span /><span /><span /><BookOpenIcon /></div><div className="faculty-course-metrics"><span><b>{courses.data.data.length}</b><small>Courses</small></span><span><b>4</b><small>Sections</small></span><span><b>142</b><small>Enrolled</small></span></div></div>
+      <div className="faculty-courses-intro glass-surface">
+        <div>
+          <p className="type-eyebrow">Spring 2027 · assigned teaching</p>
+          <h2>Shape the learning room.</h2>
+          <p>
+            Open a course to publish resources, guide enrolled students, and
+            keep every section in rhythm.
+          </p>
+        </div>
+        <div className="faculty-courses-orbit" aria-hidden="true">
+          <span />
+          <span />
+          <span />
+          <BookOpenIcon />
+        </div>
+        <div className="faculty-course-metrics">
+          <span>
+            <b>{courses.data.data.length}</b>
+            <small>Courses</small>
+          </span>
+          <span>
+            <b>4</b>
+            <small>Sections</small>
+          </span>
+          <span>
+            <b>142</b>
+            <small>Enrolled</small>
+          </span>
+        </div>
+      </div>
       <div className="faculty-course-list">
         {courses.data.data.map((course) => (
           <Card key={course.id} className="faculty-course-card">
             <CardHeader>
-              <div className="faculty-course-art" aria-hidden="true"><span>{course.code.slice(0, 2)}</span><i /></div>
+              <div className="faculty-course-art" aria-hidden="true">
+                <span>{course.code.slice(0, 2)}</span>
+                <i />
+              </div>
               <CardTitle>
                 {course.code} · {course.title}
               </CardTitle>
@@ -381,13 +428,20 @@ function CoursesPage() {
                 <Badge variant="secondary">Assigned</Badge>
               </CardAction>
             </CardHeader>
-            <CardContent className="faculty-course-card-footer"><span><UsersRoundIcon aria-hidden="true" /> Assigned teaching space</span>
+            <CardContent className="faculty-course-card-footer">
+              <span>
+                <UsersRoundIcon aria-hidden="true" /> Assigned teaching space
+              </span>
               <Button
                 size="sm"
                 nativeButton={false}
                 render={
                   <Link to={`/faculty/courses/${course.id}`}>
-                    Open workspace <ChevronRightIcon data-icon="inline-end" aria-hidden="true" />
+                    Open workspace{" "}
+                    <ChevronRightIcon
+                      data-icon="inline-end"
+                      aria-hidden="true"
+                    />
                   </Link>
                 }
               >
@@ -478,8 +532,32 @@ function CourseWorkspace({ courseId }: { courseId: string }) {
     )
   return (
     <section className="faculty-course-workspace-page">
-      <div className="faculty-course-breadcrumb"><Link to="/faculty/courses">Faculty courses</Link><ChevronRightIcon aria-hidden="true" /><span>{course.data.data.code}</span></div>
-      <header className="faculty-course-hero glass-surface"><div><p className="type-eyebrow">Assigned course · {course.data.data.credits} credits</p><h1>{course.data.data.code} <span>{course.data.data.title}</span></h1><p>Manage sections, publish a clear teaching signal, and keep your roster connected to the work.</p></div><div className="faculty-course-hero-art" aria-hidden="true"><div><BookOpenIcon /></div><span /><span /></div></header>
+      <div className="faculty-course-breadcrumb">
+        <Link to="/faculty/courses">Faculty courses</Link>
+        <ChevronRightIcon aria-hidden="true" />
+        <span>{course.data.data.code}</span>
+      </div>
+      <header className="faculty-course-hero glass-surface">
+        <div>
+          <p className="type-eyebrow">
+            Assigned course · {course.data.data.credits} credits
+          </p>
+          <h1>
+            {course.data.data.code} <span>{course.data.data.title}</span>
+          </h1>
+          <p>
+            Manage sections, publish a clear teaching signal, and keep your
+            roster connected to the work.
+          </p>
+        </div>
+        <div className="faculty-course-hero-art" aria-hidden="true">
+          <div>
+            <BookOpenIcon />
+          </div>
+          <span />
+          <span />
+        </div>
+      </header>
       <Header
         title={`${course.data.data.code} · ${course.data.data.title}`}
         description="A private teaching workspace for your assigned course."
@@ -494,7 +572,11 @@ function CourseWorkspace({ courseId }: { courseId: string }) {
           </Button>
         }
       />
-      <div className="faculty-course-tabs" role="tablist" aria-label="Course management sections">
+      <div
+        className="faculty-course-tabs"
+        role="tablist"
+        aria-label="Course management sections"
+      >
         {(["sections", "materials", "announcements"] as const).map((item) => (
           <button
             key={item}
@@ -509,16 +591,51 @@ function CourseWorkspace({ courseId }: { courseId: string }) {
         ))}
       </div>
       {tab === "sections" ? (
-        <div className="faculty-sections-layout"><div className="faculty-sections-main"><div className="faculty-section-heading"><div><p className="type-eyebrow">People and access</p><h2>Roster by section</h2></div><span>{sections.data.data.length} active sections</span></div><div className="grid gap-4 md:grid-cols-2">
-          {sections.data.data.map((section) => (
-            <SectionCard
-              key={section.id}
-              sectionId={section.id}
-              code={section.code}
-              capacity={section.capacity}
-            />
-          ))}
-        </div></div><aside className="faculty-context-panel glass-surface"><p className="type-eyebrow">Selected context</p><h2>Teaching space</h2><p>Select a roster entry or switch tabs to inspect the context without losing your place.</p><div className="faculty-context-stat"><GraduationCapIcon aria-hidden="true" /><span><b>Authorized records</b><small>Only assigned sections are shown.</small></span></div><div className="faculty-context-stat"><MegaphoneIcon aria-hidden="true" /><span><b>Keep students aligned</b><small>Published updates appear in their course workspace.</small></span></div></aside></div>
+        <div className="faculty-sections-layout">
+          <div className="faculty-sections-main">
+            <div className="faculty-section-heading">
+              <div>
+                <p className="type-eyebrow">People and access</p>
+                <h2>Roster by section</h2>
+              </div>
+              <span>{sections.data.data.length} active sections</span>
+            </div>
+            <div className="grid gap-4 md:grid-cols-2">
+              {sections.data.data.map((section) => (
+                <SectionCard
+                  key={section.id}
+                  sectionId={section.id}
+                  code={section.code}
+                  capacity={section.capacity}
+                />
+              ))}
+            </div>
+          </div>
+          <aside className="faculty-context-panel glass-surface">
+            <p className="type-eyebrow">Selected context</p>
+            <h2>Teaching space</h2>
+            <p>
+              Select a roster entry or switch tabs to inspect the context
+              without losing your place.
+            </p>
+            <div className="faculty-context-stat">
+              <GraduationCapIcon aria-hidden="true" />
+              <span>
+                <b>Authorized records</b>
+                <small>Only assigned sections are shown.</small>
+              </span>
+            </div>
+            <div className="faculty-context-stat">
+              <MegaphoneIcon aria-hidden="true" />
+              <span>
+                <b>Keep students aligned</b>
+                <small>
+                  Published updates appear in their course workspace.
+                </small>
+              </span>
+            </div>
+          </aside>
+        </div>
       ) : null}
       {tab === "materials" ? (
         <div className="grid gap-5 lg:grid-cols-[1fr_0.7fr]">
@@ -713,6 +830,10 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
     queryKey: facultyTeachingKeys.courses,
     queryFn: getTeachingCourses,
   })
+  const sections = useQuery({
+    queryKey: ["faculty", "teaching-sections"],
+    queryFn: getTeachingSections,
+  })
   const existing = useQuery({
     queryKey: ["faculty", "assessment", assessmentId],
     queryFn: () => getTeachingAssessment(assessmentId ?? ""),
@@ -728,10 +849,21 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
     description: "",
     submissionRules: "",
     attachments: [] as string[],
+    durationMinutes: 20,
+    attemptLimit: 1,
+    questions: [] as {
+      id: string
+      prompt: string
+      type: "single-choice" | "true-false"
+      options: string[]
+      correctOption: string
+      marks: number
+    }[],
   })
   const [preview, setPreview] = useState(false)
   const [scheduler, setScheduler] = useState<SchedulerResult | null>(null)
   const [schedulerDate, setSchedulerDate] = useState<string | null>(null)
+  const [schedulerOverride, setSchedulerOverride] = useState(false)
   useEffect(() => {
     if (existing.data) {
       const item = existing.data.data
@@ -745,9 +877,17 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
         description: item.description,
         submissionRules: item.submissionRules,
         attachments: item.attachments,
+        durationMinutes: item.durationMinutes ?? 20,
+        attemptLimit: item.attemptLimit ?? 1,
+        questions: item.questions ?? [],
       })
     }
   }, [existing.data])
+  useEffect(() => {
+    setScheduler(null)
+    setSchedulerDate(null)
+    setSchedulerOverride(false)
+  }, [form.sectionId, form.kind])
   const create = useMutation({
     mutationFn: () =>
       createTeachingAssessment({
@@ -771,11 +911,29 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
     },
   })
   const advice = useMutation({
-    mutationFn: () => getSchedulerAdvice({ sectionIds: [form.sectionId], assessmentKind: form.kind, candidateDate: form.dueAt.slice(0, 10), windowStart: "2027-03-16", assessmentId: assessmentId ?? null }),
-    onSuccess: (result) => { setScheduler(result.data); setSchedulerDate(result.data.recommendations[0]?.date ?? result.data.days[0]?.date ?? null) },
+    mutationFn: () =>
+      getSchedulerAdvice({
+        sectionIds: [form.sectionId],
+        assessmentKind: form.kind,
+        candidateDate: form.dueAt.slice(0, 10),
+        windowStart: "2027-03-16",
+        assessmentId: assessmentId ?? null,
+      }),
+    onSuccess: (result) => {
+      setScheduler(result.data)
+      setSchedulerDate(result.data.recommendations[0]?.date ?? null)
+      setSchedulerOverride(false)
+    },
   })
-  if (courses.isLoading || existing.isLoading) return <PageLoading />
-  if (courses.isError || existing.isError || !courses.data)
+  if (courses.isLoading || sections.isLoading || existing.isLoading)
+    return <PageLoading />
+  if (
+    courses.isError ||
+    sections.isError ||
+    existing.isError ||
+    !courses.data ||
+    !sections.data
+  )
     return (
       <Problem
         retry={() => {
@@ -784,7 +942,53 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
         }}
       />
     )
-  const save = () => (assessmentId ? update.mutate() : create.mutate())
+  const save = () => {
+    if (
+      !form.title.trim() ||
+      !form.description.trim() ||
+      form.totalMarks <= 0 ||
+      !Number.isFinite(new Date(form.dueAt).getTime())
+    )
+      return
+    if (
+      form.kind === "quiz" &&
+      (!form.questions.length ||
+        form.durationMinutes <= 0 ||
+        form.attemptLimit < 1 ||
+        form.questions.some(
+          (question) =>
+            !question.prompt.trim() ||
+            question.options.length < 2 ||
+            !question.correctOption ||
+            question.marks <= 0,
+        ) ||
+        form.questions.reduce(
+          (total, question) => total + question.marks,
+          0,
+        ) !== form.totalMarks)
+    )
+      return
+    return assessmentId ? update.mutate() : create.mutate()
+  }
+  const selectedSchedulerDay = scheduler?.days.find(
+    (day) => day.date === schedulerDate,
+  )
+  const schedulerStale = scheduler ? schedulerIsStale(scheduler) : false
+  const applySchedulerDate = () => {
+    if (schedulerStale) return
+    if (!scheduler || !selectedSchedulerDay || !canApplySchedulerDay(scheduler, selectedSchedulerDay)) return
+    const day = selectedSchedulerDay
+    if (
+      day.overloaded &&
+      scheduler?.override.allowed &&
+      !schedulerOverride
+    ) {
+      setSchedulerOverride(true)
+      return
+    }
+    setForm((current) => ({ ...current, dueAt: `${day.date}T12:00` }))
+    setSchedulerOverride(false)
+  }
   return (
     <section className="faculty-assessment-builder-page">
       <Header
@@ -800,7 +1004,18 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
           </Button>
         }
       />
-      <div className="faculty-assessment-save-state" aria-live="polite"><span className={create.isPending || update.isPending ? "is-saving" : ""}>{create.isPending || update.isPending ? "Saving draft…" : assessmentId ? "Editing connected record" : "Draft workspace"}</span><small>Changes stay private until published.</small></div>
+      <div className="faculty-assessment-save-state" aria-live="polite">
+        <span
+          className={create.isPending || update.isPending ? "is-saving" : ""}
+        >
+          {create.isPending || update.isPending
+            ? "Saving draft…"
+            : assessmentId
+              ? "Editing connected record"
+              : "Draft workspace"}
+        </span>
+        <small>Changes stay private until published.</small>
+      </div>
       <div className="faculty-assessment-layout">
         <Card className="faculty-assessment-form-card">
           <CardHeader>
@@ -810,27 +1025,38 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
             </CardDescription>
           </CardHeader>
           <CardContent className="faculty-assessment-form-grid">
-            <div className="faculty-form-section-heading sm:col-span-2"><span>01</span><div><p className="type-eyebrow">Identity</p><h2>Set the academic context</h2><p>Choose the course and section that should receive this record.</p></div></div>
+            <div className="faculty-form-section-heading sm:col-span-2">
+              <span>01</span>
+              <div>
+                <p className="type-eyebrow">Identity</p>
+                <h2>Set the academic context</h2>
+                <p>
+                  Choose the course and section that should receive this record.
+                </p>
+              </div>
+            </div>
             <label className="text-sm font-medium">
               Course
               <select
                 className={inputClass}
                 value={form.courseId}
                 onChange={(event) => {
-                  const selected = courses.data.data.find(
-                    (item) => item.id === event.target.value,
+                  const nextCourseId = event.target.value
+                  const nextSection = sections.data.find(
+                    (item) => item.courseId === nextCourseId,
                   )
-                  setForm({
-                    ...form,
-                    courseId: event.target.value,
-                    sectionId:
-                      selected?.id === "course-ds210"
-                        ? "section-ds210-a"
-                        : "section-cs301-a",
-                  })
+                  setForm((current) => ({
+                    ...current,
+                    courseId: nextCourseId,
+                    sectionId: nextSection?.id ?? current.sectionId,
+                  }))
                 }}
               >
-                {courses.data.data.map((course) => (
+                {[
+                  ...new Map(
+                    courses.data.data.map((course) => [course.id, course]),
+                  ).values(),
+                ].map((course) => (
                   <option key={course.id} value={course.id}>
                     {course.code} · {course.title}
                   </option>
@@ -846,8 +1072,13 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
                   setForm({ ...form, sectionId: event.target.value })
                 }
               >
-                <option value="section-cs301-a">CS 301 · Section A</option>
-                <option value="section-ds210-a">DS 210 · Section A</option>
+                {sections.data
+                  .filter((section) => section.courseId === form.courseId)
+                  .map((section) => (
+                    <option key={section.id} value={section.id}>
+                      {section.code} · Section
+                    </option>
+                  ))}
               </select>
             </label>
             <label className="text-sm font-medium sm:col-span-2">
@@ -860,7 +1091,17 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
                 placeholder="e.g. Field observation brief"
               />
             </label>
-            <div className="faculty-form-section-heading sm:col-span-2"><span>02</span><div><p className="type-eyebrow">Brief and policy</p><h2>Make expectations unmistakable</h2><p>Students see the published instructions and submission rules exactly as entered.</p></div></div>
+            <div className="faculty-form-section-heading sm:col-span-2">
+              <span>02</span>
+              <div>
+                <p className="type-eyebrow">Brief and policy</p>
+                <h2>Make expectations unmistakable</h2>
+                <p>
+                  Students see the published instructions and submission rules
+                  exactly as entered.
+                </p>
+              </div>
+            </div>
             <label className="text-sm font-medium">
               Type
               <select
@@ -898,6 +1139,195 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
                 }
               />
             </label>
+            {form.kind === "quiz" ? (
+              <>
+                <label className="text-sm font-medium">
+                  Duration (minutes)
+                  <Input
+                    type="number"
+                    min="1"
+                    value={form.durationMinutes}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        durationMinutes: Number(event.target.value),
+                      })
+                    }
+                  />
+                </label>
+                <label className="text-sm font-medium">
+                  Attempt limit
+                  <Input
+                    type="number"
+                    min="1"
+                    value={form.attemptLimit}
+                    onChange={(event) =>
+                      setForm({
+                        ...form,
+                        attemptLimit: Number(event.target.value),
+                      })
+                    }
+                  />
+                </label>
+                <div className="rounded-xl border p-4 sm:col-span-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="type-eyebrow">Question editor</p>
+                      <h2 className="font-medium">Build the quiz</h2>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        setForm((current) => ({
+                          ...current,
+                          questions: [
+                            ...current.questions,
+                            {
+                              id: `question-${Date.now()}`,
+                              prompt: "",
+                              type: "single-choice",
+                              options: ["", ""],
+                              correctOption: "",
+                              marks: 1,
+                            },
+                          ],
+                        }))
+                      }
+                    >
+                      Add question
+                    </Button>
+                  </div>
+                  <div className="mt-4 space-y-4">
+                    {form.questions.map((question, index) => (
+                      <div
+                        key={question.id}
+                        className="space-y-3 rounded-lg bg-muted/30 p-3"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium">
+                            Question {index + 1}
+                          </span>
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() =>
+                              setForm((current) => ({
+                                ...current,
+                                questions: current.questions.filter(
+                                  (item) => item.id !== question.id,
+                                ),
+                              }))
+                            }
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                        <Input
+                          aria-label={`Question ${index + 1} prompt`}
+                          placeholder="Question prompt"
+                          value={question.prompt}
+                          onChange={(event) =>
+                            setForm((current) => ({
+                              ...current,
+                              questions: current.questions.map((item) =>
+                                item.id === question.id
+                                  ? { ...item, prompt: event.target.value }
+                                  : item,
+                              ),
+                            }))
+                          }
+                        />
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          {question.options.map((option, optionIndex) => (
+                            <Input
+                              key={`${question.id}-${optionIndex}`}
+                              aria-label={`Question ${index + 1} option ${optionIndex + 1}`}
+                              placeholder={`Option ${optionIndex + 1}`}
+                              value={option}
+                              onChange={(event) =>
+                                setForm((current) => ({
+                                  ...current,
+                                  questions: current.questions.map((item) =>
+                                    item.id === question.id
+                                      ? {
+                                          ...item,
+                                          options: item.options.map(
+                                            (value, currentIndex) =>
+                                              currentIndex === optionIndex
+                                                ? event.target.value
+                                                : value,
+                                          ),
+                                        }
+                                      : item,
+                                  ),
+                                }))
+                              }
+                            />
+                          ))}
+                        </div>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <select
+                            className={inputClass}
+                            aria-label={`Question ${index + 1} correct answer`}
+                            value={question.correctOption}
+                            onChange={(event) =>
+                              setForm((current) => ({
+                                ...current,
+                                questions: current.questions.map((item) =>
+                                  item.id === question.id
+                                    ? {
+                                        ...item,
+                                        correctOption: event.target.value,
+                                      }
+                                    : item,
+                                ),
+                              }))
+                            }
+                          >
+                            <option value="">Choose correct answer</option>
+                            {question.options.filter(Boolean).map((option) => (
+                              <option key={option} value={option}>
+                                {option}
+                              </option>
+                            ))}
+                          </select>
+                          <Input
+                            aria-label={`Question ${index + 1} marks`}
+                            type="number"
+                            min="1"
+                            value={question.marks}
+                            onChange={(event) =>
+                              setForm((current) => ({
+                                ...current,
+                                questions: current.questions.map((item) =>
+                                  item.id === question.id
+                                    ? {
+                                        ...item,
+                                        marks: Number(event.target.value),
+                                      }
+                                    : item,
+                                ),
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {form.questions.length > 0 &&
+                  form.questions.reduce(
+                    (total, question) => total + question.marks,
+                    0,
+                  ) !== form.totalMarks ? (
+                    <p role="alert" className="mt-3 text-sm text-destructive">
+                      Question marks must total {form.totalMarks}.
+                    </p>
+                  ) : null}
+                </div>
+              </>
+            ) : null}
             <label className="text-sm font-medium sm:col-span-2">
               Instructions
               <textarea
@@ -971,7 +1401,15 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
         <div className="faculty-assessment-rail">
           <Card className="faculty-scheduler-card faculty-scheduler-studio">
             <CardHeader>
-              <div className="faculty-scheduler-heading"><div><p className="type-eyebrow">Workload intelligence</p><CardTitle>Smart Assessment Scheduler</CardTitle></div><span className="faculty-scheduler-orbit" aria-hidden="true"><span /></span></div>
+              <div className="faculty-scheduler-heading">
+                <div>
+                  <p className="type-eyebrow">Workload intelligence</p>
+                  <CardTitle>Smart Assessment Scheduler</CardTitle>
+                </div>
+                <span className="faculty-scheduler-orbit" aria-hidden="true">
+                  <span />
+                </span>
+              </div>
               <CardDescription>
                 Reserved integration point. This demo only displays an
                 API-supplied advisory; it does not schedule work automatically.
@@ -985,8 +1423,103 @@ function AssessmentForm({ assessmentId }: { assessmentId?: string }) {
               >
                 {advice.isPending ? "Checking…" : "Check timing advisory"}
               </Button>
-              {advice.isError ? <p role="alert" className="mt-3 text-sm text-destructive">The advisory service is unavailable. You may still choose a date manually.</p> : null}
-              {scheduler ? <div className="faculty-scheduler-results"><div className="faculty-scheduler-meta"><p>{scheduler.timezone} · {scheduler.status} · threshold {scheduler.threshold} {scheduler.thresholdUnit}</p><Badge variant="outline">14 days</Badge></div><div className="faculty-scheduler-heatmap" aria-label="Fourteen day workload heatmap">{scheduler.days.map((day) => <button type="button" key={day.date} onClick={() => { setSchedulerDate(day.date); setForm({ ...form, dueAt: `${day.date}T12:00` }) }} className={`faculty-scheduler-day ${schedulerDate === day.date ? "is-selected" : day.overloaded ? "is-overloaded" : day.eligible ? "is-eligible" : "is-unavailable"}`}><span className="font-semibold">{day.date.slice(5)}</span><span>{day.loadScore ?? "—"} pts</span><span>{day.overloaded ? "Overloaded" : day.eligible ? "Available" : "Unavailable"}</span></button>)}</div><div className="faculty-scheduler-recommendations"><div><p className="type-eyebrow">Ranked recommendations</p><p className="font-semibold">Choose a supported date</p></div>{scheduler.recommendations.length ? scheduler.recommendations.map((item) => <button type="button" key={item.date} className={`faculty-scheduler-recommendation ${schedulerDate === item.date ? "is-selected" : ""}`} onClick={() => { setSchedulerDate(item.date); setForm({ ...form, dueAt: `${item.date}T12:00` }) }}><span className="faculty-scheduler-rank">0{item.rank}</span><span><span className="font-medium">{item.label} · {item.date}</span><span className="block text-xs text-muted-foreground">{item.reason}</span></span></button>) : <p className="text-sm text-muted-foreground">No recommendation was supplied; manual selection remains available.</p>}</div><p className="faculty-scheduler-note">Selecting a day updates the assessment editor above. No assessment is scheduled automatically.</p></div> : null}
+              {advice.isError ? (
+                <div className="mt-3 space-y-2 text-sm text-destructive">
+                  <p role="alert">The advisory service is unavailable. You may still choose a date manually.</p>
+                  <Button type="button" size="sm" variant="outline" onClick={() => advice.mutate()}>Retry advisory</Button>
+                </div>
+              ) : null}
+              {scheduler ? (
+                <div className="faculty-scheduler-results">
+                  <div className="faculty-scheduler-meta">
+                    <p>
+                      {scheduler.timezone} · {scheduler.status} · threshold{" "}
+                      {scheduler.threshold} {scheduler.thresholdUnit}
+                    </p>
+                    <Badge variant="outline">14 days</Badge>
+                  </div>
+                  <div
+                    className="faculty-scheduler-heatmap"
+                    aria-label="Fourteen day workload heatmap"
+                  >
+                    {scheduler.days.map((day) => (
+                      <button
+                        type="button"
+                        key={day.date}
+                        disabled={!canApplySchedulerDay(scheduler, day)}
+                        aria-label={`${day.dayOfWeek ?? day.date}, ${day.date}, ${day.overloaded ? "overloaded" : day.eligible ? "available" : "unavailable"}`}
+                        onClick={() => setSchedulerDate(day.date)}
+                        className={`faculty-scheduler-day ${schedulerDate === day.date ? "is-selected" : schedulerDayState(day) === "available" ? "is-eligible" : `is-${schedulerDayState(day)}`}`}
+                      >
+                        <span className="font-semibold">
+                          {day.dayOfWeek ?? day.date.slice(5)}
+                        </span>
+                        <span>{day.loadScore ?? "—"} pts</span>
+                        <span>
+                          {day.overloaded
+                            ? "Overloaded"
+                            : day.eligible
+                              ? "Available"
+                              : "Unavailable"}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-xs text-muted-foreground" aria-label="Scheduler legend">
+                    <span>Available</span><span>Overloaded</span><span>Unavailable</span>
+                  </div>
+                  {scheduler.status !== "ready" ? (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      {schedulerStatusMessage(scheduler, false)} Choose a date manually.
+                    </p>
+                  ) : null}
+                  <div className="faculty-scheduler-recommendations">
+                    <div>
+                      <p className="type-eyebrow">Ranked recommendations</p>
+                      <p className="font-semibold">Choose a supported date</p>
+                    </div>
+                    {displayedRecommendations(scheduler).length ? (
+                      displayedRecommendations(scheduler).map((item) => (
+                        <button
+                          type="button"
+                          key={item.date}
+                          className={`faculty-scheduler-recommendation ${schedulerDate === item.date ? "is-selected" : ""}`}
+                          onClick={() => setSchedulerDate(item.date)}
+                        >
+                          <span className="faculty-scheduler-rank">
+                            0{item.rank}
+                          </span>
+                          <span>
+                            <span className="font-medium">
+                              {item.label} · {item.date}
+                            </span>
+                            <span className="block text-xs text-muted-foreground">
+                              {item.reason}
+                            </span>
+                          </span>
+                        </button>
+                      ))
+                    ) : (
+                      <p className="text-sm text-muted-foreground">
+                        No recommendation was supplied; manual selection remains
+                        available.
+                      </p>
+                    )}
+                  </div>
+                  {selectedSchedulerDay ? (
+                    <div className="space-y-2 rounded-xl border p-3">
+                      <p className="text-sm font-medium">Selected date: {new Intl.DateTimeFormat("en", { dateStyle: "full", timeZone: scheduler.timezone }).format(new Date(`${selectedSchedulerDay.date}T12:00:00Z`))}</p>
+                      <p className="text-xs text-muted-foreground">{selectedSchedulerDay.reasons.join(" · ")}</p>
+                      {selectedSchedulerDay.overloaded ? <p role="alert" className="text-sm text-destructive">This supplied date is overloaded. Applying it requires a manual override.</p> : null}
+                      <Button type="button" size="sm" onClick={applySchedulerDate} disabled={schedulerStale || (!selectedSchedulerDay.eligible && !selectedSchedulerDay.overloaded) || (selectedSchedulerDay.overloaded && !scheduler.override.allowed)}>{schedulerOverride ? "Confirm overloaded date" : "Apply date to assessment"}</Button>
+                      {schedulerStale ? <p role="alert" className="text-sm text-destructive">This advisory is stale. Request fresh recommendations before applying a date.</p> : null}
+                    </div>
+                  ) : null}
+                  <p className="faculty-scheduler-note">
+                    Select a supplied date, then apply it to the due date field. Other unsaved assessment values remain unchanged; saving and publishing are separate actions.
+                  </p>
+                </div>
+              ) : null}
             </CardContent>
           </Card>
           {preview ? (
@@ -1031,7 +1564,9 @@ function AssessmentsPage({ quizzes = false }: { quizzes?: boolean }) {
     (item) =>
       item.kind === (quizzes ? "quiz" : "assignment") &&
       (filter === "all" || item.status === filter) &&
-      `${item.title} ${item.description}`.toLowerCase().includes(query.toLowerCase()),
+      `${item.title} ${item.description}`
+        .toLowerCase()
+        .includes(query.toLowerCase()),
   )
   return (
     <section className="faculty-assessments-page">
@@ -1055,8 +1590,17 @@ function AssessmentsPage({ quizzes = false }: { quizzes?: boolean }) {
       />
       <div className="faculty-assessment-filter glass-surface flex flex-wrap gap-3 p-3">
         <div className="relative min-w-56 flex-1">
-          <SearchIcon className="absolute top-3 left-3 size-4 text-muted-foreground" aria-hidden="true" />
-          <Input className="pl-9" aria-label="Search assessments" placeholder="Search assessments" value={query} onChange={(event) => setQuery(event.target.value)} />
+          <SearchIcon
+            className="absolute top-3 left-3 size-4 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            className="pl-9"
+            aria-label="Search assessments"
+            placeholder="Search assessments"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
         </div>
         <select
           className="h-10 rounded-lg border bg-background px-3 text-sm"
@@ -1113,6 +1657,11 @@ function AssessmentDetail({ assessmentId }: { assessmentId: string }) {
     queryKey: ["faculty", "submissions", assessmentId],
     queryFn: () => getAssessmentSubmissions(assessmentId),
   })
+  const quizAttempts = useQuery({
+    queryKey: ["faculty", "quiz-attempts", assessmentId],
+    queryFn: () => getFacultyQuizAttempts(assessmentId),
+    enabled: assessment.data?.data.kind === "quiz",
+  })
   const client = useQueryClient()
   const publish = useMutation({
     mutationFn: () => publishTeachingAssessment(assessmentId),
@@ -1127,6 +1676,13 @@ function AssessmentDetail({ assessmentId }: { assessmentId: string }) {
     onSuccess: () => {
       invalidate(client)
       void assessment.refetch()
+    },
+  })
+  const publishResult = useMutation({
+    mutationFn: (attemptId: string) => publishQuizResult(assessmentId, attemptId),
+    onSuccess: () => {
+      void quizAttempts.refetch()
+      invalidate(client)
     },
   })
   if (assessment.isLoading || submissions.isLoading) return <PageLoading />
@@ -1259,6 +1815,22 @@ function AssessmentDetail({ assessmentId }: { assessmentId: string }) {
             )}
           </CardContent>
         </Card>
+        {item.kind === "quiz" ? (
+          <Card className="faculty-grading-roster-card">
+            <CardHeader>
+              <CardTitle>Quiz attempts</CardTitle>
+              <CardDescription>Objective scores are calculated by the shared demo service. Publish when ready.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {quizAttempts.data?.data.length ? quizAttempts.data.data.map((attempt) => (
+                <div key={attempt.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+                  <div><p className="font-medium">{attempt.studentId}</p><p className="text-sm text-muted-foreground">{attempt.status === "submitted" ? `${attempt.score ?? 0}/${item.totalMarks}` : "In progress"}</p></div>
+                  {attempt.status === "submitted" && !attempt.resultPublishedAt ? <Button size="sm" disabled={publishResult.isPending} onClick={() => publishResult.mutate(attempt.id)}>Publish result</Button> : <Badge variant="secondary">{attempt.resultPublishedAt ? "Published" : "In progress"}</Badge>}
+                </div>
+              )) : <p className="text-sm text-muted-foreground">No quiz attempts have been submitted.</p>}
+            </CardContent>
+          </Card>
+        ) : null}
       </div>
     </section>
   )
@@ -1370,6 +1942,76 @@ function SubmissionRoster({ assessmentId }: { assessmentId: string }) {
         />
       ) : null}
     </section>
+  )
+}
+
+function SubmissionFilePreview({
+  file,
+}: {
+  file: NonNullable<TeachingSubmission["attachments"]>[number]
+}) {
+  const [url, setUrl] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    let active = true
+    let objectUrl: string | null = null
+    void getDemoFile(file.id)
+      .then((stored) => {
+        if (active && stored) {
+          objectUrl = URL.createObjectURL(stored.content)
+          setUrl(objectUrl)
+        } else if (active) setError("The local demo file is unavailable.")
+      })
+      .catch(() => {
+        if (active) setError("The local demo file could not be opened.")
+      })
+    return () => {
+      active = false
+      if (objectUrl) revokeDemoObjectUrl(objectUrl)
+    }
+  }, [file.id])
+  if (error)
+    return (
+      <p role="alert" className="text-sm text-destructive">
+        {error}
+      </p>
+    )
+  return (
+    <div className="space-y-3 rounded-xl border p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="text-sm">
+          <b>{file.name}</b>
+          <span className="ml-2 text-muted-foreground">
+            {Math.ceil(file.size / 1024)} KB · {file.type}
+          </span>
+        </span>
+        {url ? (
+          <a
+            className="text-sm font-medium text-primary underline"
+            href={url}
+            download={file.name}
+          >
+            Download file
+          </a>
+        ) : (
+          <span className="text-sm text-muted-foreground">Opening…</span>
+        )}
+      </div>
+      {url && file.type.startsWith("image/") ? (
+        <img
+          src={url}
+          alt={`Submitted file ${file.name}`}
+          className="max-h-80 rounded-lg object-contain"
+        />
+      ) : null}
+      {url && file.type === "application/pdf" ? (
+        <iframe
+          title={`Preview of ${file.name}`}
+          src={url}
+          className="h-96 w-full rounded-lg border"
+        />
+      ) : null}
+    </div>
   )
 }
 
@@ -1505,10 +2147,40 @@ function GradingWorkspace({
               <p className="mt-4 text-sm leading-7 whitespace-pre-wrap">
                 {current.text}
               </p>
+              {current.attachments?.length ? (
+                <div className="mt-5 space-y-3">
+                  <p className="text-sm font-medium">Submitted files</p>
+                  {current.attachments.map((file) => (
+                    <SubmissionFilePreview key={file.id} file={file} />
+                  ))}
+                </div>
+              ) : null}
             </div>
             <div className="mt-4 flex flex-wrap justify-end gap-2">
-              {previous ? <Button variant="outline" nativeButton={false} render={<Link to={`/faculty/grading/${assessmentId}/${previous.id}`} />}>Previous student</Button> : null}
-              {next ? <Button variant="outline" nativeButton={false} render={<Link to={`/faculty/grading/${assessmentId}/${next.id}`} />}>Next student</Button> : null}
+              {previous ? (
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      to={`/faculty/grading/${assessmentId}/${previous.id}`}
+                    />
+                  }
+                >
+                  Previous student
+                </Button>
+              ) : null}
+              {next ? (
+                <Button
+                  variant="outline"
+                  nativeButton={false}
+                  render={
+                    <Link to={`/faculty/grading/${assessmentId}/${next.id}`} />
+                  }
+                >
+                  Next student
+                </Button>
+              ) : null}
             </div>
           </CardContent>
         </Card>
@@ -1578,7 +2250,12 @@ function GradingWorkspace({
               className="w-full"
               disabled={!confirm || !validScore || dirty || publish.isPending}
               onClick={() => {
-                if (window.confirm("Publish these marks and feedback to the student?")) publish.mutate()
+                if (
+                  window.confirm(
+                    "Publish these marks and feedback to the student?",
+                  )
+                )
+                  publish.mutate()
               }}
             >
               <CheckCircle2Icon data-icon="inline-start" aria-hidden="true" />
@@ -1613,10 +2290,21 @@ function GradebookPage() {
     queryKey: facultyTeachingKeys.assessments,
     queryFn: getTeachingAssessments,
   })
-  const summary = useMemo(() => (grades.data?.data ?? []).filter((row) => {
-    const student = row.studentId === "user-student-001" ? "amina rahman" : "omar siddiqui"
-    return (status === "all" || (status === "graded" ? row.grade !== null : row.grade === null)) && student.includes(query.toLowerCase())
-  }), [grades.data, query, status])
+  const summary = useMemo(
+    () =>
+      (grades.data?.data ?? []).filter((row) => {
+        const student =
+          row.studentId === "user-student-001"
+            ? "amina rahman"
+            : "omar siddiqui"
+        return (
+          (status === "all" ||
+            (status === "graded" ? row.grade !== null : row.grade === null)) &&
+          student.includes(query.toLowerCase())
+        )
+      }),
+    [grades.data, query, status],
+  )
   if (courses.isLoading || grades.isLoading || assessments.isLoading)
     return <PageLoading />
   if (
@@ -1666,8 +2354,23 @@ function GradebookPage() {
           </CardDescription>
         </CardHeader>
         <div className="flex flex-wrap gap-3 border-b px-5 py-4">
-          <Input className="max-w-sm" aria-label="Search gradebook students" placeholder="Search students" value={query} onChange={(event) => setQuery(event.target.value)} />
-          <select className="h-11 rounded-lg border bg-background px-3 text-sm" aria-label="Filter gradebook status" value={status} onChange={(event) => setStatus(event.target.value)}><option value="all">All statuses</option><option value="pending">Awaiting grade</option><option value="graded">Graded</option></select>
+          <Input
+            className="max-w-sm"
+            aria-label="Search gradebook students"
+            placeholder="Search students"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+          <select
+            className="h-11 rounded-lg border bg-background px-3 text-sm"
+            aria-label="Filter gradebook status"
+            value={status}
+            onChange={(event) => setStatus(event.target.value)}
+          >
+            <option value="all">All statuses</option>
+            <option value="pending">Awaiting grade</option>
+            <option value="graded">Graded</option>
+          </select>
         </div>
         <CardContent className="p-0">
           <div className="divide-y">
